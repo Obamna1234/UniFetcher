@@ -38,6 +38,7 @@ import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SettingsSuggest
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.Cancel
@@ -81,6 +82,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -91,6 +93,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unifetch.app.App
+import com.unifetch.app.PreviewActivity
 import com.unifetch.app.R
 import com.unifetch.app.ui.common.HapticFeedback.longPressHapticFeedback
 import com.unifetch.app.ui.common.motion.materialSharedAxisX
@@ -527,6 +530,7 @@ private fun ConfigurePage(
     onActionPost: (Action) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var selectedType by remember(config) { mutableStateOf(config.downloadType) }
     var useFormatSelection by remember(config) { mutableStateOf(config.useFormatSelection) }
     val canProceed = selectedType in config.typeEntries
@@ -639,6 +643,10 @@ private fun ConfigurePage(
             selectedType = selectedType,
             useFormatSelection = useFormatSelection,
             onCancel = { onActionPost(Action.HideSheet) },
+            onPreview =
+                if (url.isNotBlank() && selectedType != Playlist) {
+                    { PreviewActivity.start(context, url) }
+                } else null,
             onDownload = {
                 onConfigSave(
                     config.copy(
@@ -1167,6 +1175,8 @@ private fun ActionButtons(
     onFetchInfo: () -> Unit,
     onDownload: () -> Unit,
     onTaskStart: () -> Unit,
+    /** Plays the video without saving it. Null hides the button. */
+    onPreview: (() -> Unit)? = null,
 ) {
     val action =
         if (selectedType == Command) {
@@ -1191,6 +1201,16 @@ private fun ActionButtons(
                 icon = Icons.Outlined.Cancel,
                 text = stringResource(R.string.cancel),
             )
+        }
+        if (onPreview != null && action != StartTask) {
+            item {
+                OutlinedButtonWithIcon(
+                    modifier = Modifier.padding(end = 12.dp),
+                    onClick = onPreview,
+                    icon = Icons.Filled.PlayArrow,
+                    text = stringResource(R.string.preview),
+                )
+            }
         }
         item {
             Button(

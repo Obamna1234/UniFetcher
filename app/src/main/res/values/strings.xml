@@ -648,4 +648,15 @@
         <item quantity="one">%d audio</item>
         <item quantity="other">%d audios</item>
     </plurals>
+
+    <!-- Preview before download -->
+    <string name="preview">Preview</string>
+    <string name="preview_loading">Getting the video…</string>
+    <string name="preview_cant">Can\'t preview this one, but you can download it.</string>
+    <string name="preview_play_failed">The video stopped loading. Check your connection and try again.</string>
+    <string name="preview_public_only">Preview works without an account for public posts only.</string>
+    <string name="preview_try_again">Try again</string>
+    <string name="preview_quality_low">Low</string>
+    <string name="preview_quality_medium">Medium</string>
+    <string name="preview_quality_best">Best</string>
 </resources>

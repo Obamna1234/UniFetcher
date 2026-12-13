@@ -48,6 +48,11 @@
             android:theme="@style/Theme.Seal"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".PreviewActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.Seal" />
+        <activity
             android:name=".LockActivity"
             android:exported="false"
             android:launchMode="singleTop"
@@ -82,6 +87,18 @@
                 <data android:scheme="https" />
                 <data android:mimeType="video/*" />
                 <data android:mimeType="audio/*" />
+            </intent-filter>
+                    <!-- v7: offered in "Open with" for web links in chats and emails. It only opens the
+                 Preview / Download screen; nothing downloads by itself, and UniFetcher never asks
+                 to become the default browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="http" />
+                <data android:scheme="https" />
             </intent-filter>
         </activity>
 

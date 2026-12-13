@@ -118,6 +118,10 @@ data class Format(
     val tbr: Double? = null,
     @SerialName("filesize") val fileSize: Double? = null,
     @SerialName("filesize_approx") val fileSizeApprox: Double? = null,
+    /** How yt-dlp downloads this format ("https", "m3u8_native", "http_dash_segments"...). */
+    val protocol: String? = null,
+    /** Headers the site wants with the request (browser identity, referer). */
+    @SerialName("http_headers") val httpHeaders: Map<String, String>? = null,
 ) {
     fun isAudioOnly(): Boolean = vcodec == null || vcodec == "none"
 
