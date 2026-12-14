@@ -99,6 +99,7 @@ fun TroubleShootingPage(
                     onClick = { onNavigateTo(Route.ACTIVITY_LOG) },
                 )
             }
+            item { SettingsBackupItems() }
             item { PreferenceSubtitle(text = stringResource(R.string.update)) }
             item {
                 var isUpdating by remember { mutableStateOf(false) }

@@ -497,6 +497,38 @@ object PreferenceUtil {
             .onFailure { it.printStackTrace() }
             .getOrNull() ?: emptyMap()
 
+    /** The current value of every exportable setting that has been set (see [SettingsBackup]). */
+    fun readSettingsForBackup(): Map<String, Any> =
+        buildMap {
+            for ((key, type) in SettingsBackup.keys) {
+                if (!kv.containsKey(key)) continue
+                when (type) {
+                    SettingsBackup.Type.BOOL -> put(key, kv.decodeBool(key, false))
+                    SettingsBackup.Type.INT -> put(key, kv.decodeInt(key, 0))
+                    SettingsBackup.Type.LONG -> put(key, kv.decodeLong(key, 0L))
+                    SettingsBackup.Type.STRING -> kv.decodeString(key)?.let { put(key, it) }
+                }
+            }
+        }
+
+    /** Saves settings read from a file. Only allow-listed keys are accepted, even if passed in. */
+    fun writeSettingsFromBackup(values: Map<String, Any>): Int {
+        var written = 0
+        for ((key, value) in values) {
+            if (key !in SettingsBackup.keys) continue
+            val saved =
+                when (value) {
+                    is Boolean -> kv.encode(key, value)
+                    is Int -> kv.encode(key, value)
+                    is Long -> kv.encode(key, value)
+                    is String -> kv.encode(key, value)
+                    else -> false
+                }
+            if (saved) written++
+        }
+        return written
+    }
+
     fun getSavedLinks(): Set<String> = kv.decodeStringSet(SAVED_LINKS) ?: emptySet()
 
     fun updateSavedLinks(links: Set<String>) = kv.encode(SAVED_LINKS, links)

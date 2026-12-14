@@ -20,6 +20,10 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
 - **Preview quality is one small button** ("Quality: Medium") with a menu, instead of three squeezed buttons.
 - **Welcome guide** now also explains Preview, that only public posts work without a login, and that
   UniFetcher sends nothing anywhere except to the site you download from.
+- **Export and import settings** (Settings → Troubleshooting): saves your options to a file you keep, so a
+  reinstall doesn't wipe your setup. It never includes cookies, site sessions, the app-lock code, folders,
+  download history or the proxy address. Importing shows how many settings will change and skips anything
+  unknown or invalid.
 - **Fixed: crash and stuck downloads on Android 12 and later** when a download started while UniFetcher was
   off screen (most often after sharing a link from another app). The "downloading" notification is now
   started while the share screen is still open and kept until the download finishes.

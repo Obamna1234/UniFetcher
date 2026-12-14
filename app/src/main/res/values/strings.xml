@@ -682,4 +682,16 @@
     <string name="welcome_preview">Tap Preview on the download screen to watch a video first. Nothing is saved until you tap Download.</string>
     <string name="welcome_public_only">Without logging in, only public posts work. Private accounts and stories show \"Needs login\".</string>
     <string name="welcome_privacy">UniFetcher has no accounts, no tracking and sends nothing anywhere except to the site you download from. Use a VPN to hide your internet address from that site.</string>
+
+    <!-- Settings export / import -->
+    <string name="settings_export">Export settings</string>
+    <string name="settings_export_desc">Save your options to a file you keep. It never includes cookies, site sessions, the app-lock code, folders or download history.</string>
+    <string name="settings_import">Import settings</string>
+    <string name="settings_import_desc">Load options from a file saved with Export settings</string>
+    <string name="settings_import_confirm">This file has %1$d settings that will replace the ones on this phone (%2$d entries were skipped because they are unknown or not valid). Your cookies, app lock and folders are not changed. Restart UniFetcher afterwards.</string>
+    <string name="settings_import_apply">Replace settings</string>
+    <string name="settings_import_done">Imported %1$d settings. Restart UniFetcher to apply them all.</string>
+    <string name="settings_import_bad_file">That isn\'t a UniFetcher settings file.</string>
+    <string name="settings_export_done">Settings saved</string>
+    <string name="settings_export_failed">Couldn\'t save the file</string>
 </resources>
