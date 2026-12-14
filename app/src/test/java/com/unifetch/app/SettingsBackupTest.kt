@@ -14,7 +14,12 @@ class SettingsBackupTest {
 
     /** Every setting name declared in PreferenceUtil.kt. */
     private val declared: Set<String> =
-        Regex("""(?:private )?const val [A-Z_0-9]+ = "([^"]+)"""").findAll(prefSource).map { it.groupValues[1] }.toSet()
+        Regex("""(?:private )?const val ([A-Z_0-9]+) = "([^"]+)"""")
+            .findAll(prefSource)
+            // TAG is just the label used in the phone's log, not a stored setting.
+            .filter { it.groupValues[1] != "TAG" }
+            .map { it.groupValues[2] }
+            .toSet()
 
     @Test
     fun everyStoredSettingIsClassifiedAsExportedOrNever() {
@@ -36,13 +41,14 @@ class SettingsBackupTest {
 
     @Test
     fun anythingSensitiveIsNeverExportable() {
-        val bad = listOf("cookie", "session", "lock", "hash", "salt", "password", "token", "proxy", "uri", "dir", "template", "task", "link", "private", "temp")
-        for (key in SettingsBackup.keys.keys) {
-            for (word in bad) {
-                // "auto_sessions" is just the on/off switch; "download_type_init" holds no template.
-                if (key in setOf("auto_sessions", "download_type_init", "subdirectory_playlist_title", "sub-directory")) continue
-                assertFalse("$key looks sensitive ($word)", word in key.lowercase())
-            }
+        // Whole words only: "sponsorblock" is fine, "app_lock_hash" is not.
+        val bad = setOf("cookie", "cookies", "session", "sessions", "lock", "hash", "salt", "password", "token", "proxy", "uri", "dir", "directory", "template", "task", "link", "links", "private", "temp")
+        // Just on/off switches or choices that hold no secret and no path.
+        val fine = setOf("auto_sessions", "download_type_init", "subdirectory_playlist_title", "sub-directory")
+        for (key in SettingsBackup.keys.keys - fine) {
+            val words = key.lowercase().split('_', '-', '.').toSet()
+            val hit = words.intersect(bad)
+            assertTrue("$key looks sensitive: $hit", hit.isEmpty())
         }
     }
 
