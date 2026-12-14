@@ -54,6 +54,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // If a download started while the app was off screen, show its notification now.
+        App.ensureServiceForeground()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleSharedLinks(intent)

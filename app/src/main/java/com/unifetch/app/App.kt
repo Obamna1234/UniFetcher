@@ -149,11 +149,24 @@ class App : Application() {
             object : ServiceConnection {
                 override fun onServiceConnected(className: ComponentName, service: IBinder) {
                     val binder = service as DownloadService.DownloadServiceBinder
+                    downloadService = binder.getService()
                     isServiceRunning = true
                 }
 
-                override fun onServiceDisconnected(arg0: ComponentName) {}
+                override fun onServiceDisconnected(arg0: ComponentName) {
+                    downloadService = null
+                }
             }
+
+        private var downloadService: DownloadService? = null
+
+        /**
+         * Called when the app comes back on screen: if Android refused the download notification
+         * earlier (the app was in the background), show it now.
+         */
+        fun ensureServiceForeground() {
+            if (isServiceRunning) downloadService?.ensureForeground()
+        }
 
         fun startService() {
             if (isServiceRunning) return
@@ -166,6 +179,7 @@ class App : Application() {
             if (!isServiceRunning) return
             try {
                 isServiceRunning = false
+                downloadService = null
                 context.applicationContext.run { unbindService(connection) }
             } catch (e: Exception) {
                 e.printStackTrace()
