@@ -15,6 +15,9 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
   with **Copy everything**, per-section copy buttons and **Clear**. Stays on the phone, records site names
   only (never full links, video ids, titles, cookies or file paths), records nothing in Incognito, can be
   switched off, and Quick wipe clears it.
+- **Photo posts say so.** A post with no video in it (an Instagram or Facebook photo post) now shows "No video
+  in this post: it looks like photos only" instead of "Video not found: open the page and press play".
+- **Preview quality is one small button** ("Quality: Medium") with a menu, instead of three squeezed buttons.
 - **Fixed: crash and stuck downloads on Android 12 and later** when a download started while UniFetcher was
   off screen (most often after sharing a link from another app). The "downloading" notification is now
   started while the share screen is still open and kept until the download finishes.

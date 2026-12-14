@@ -258,9 +258,11 @@ object DownloadUtil {
         val found = StreamFinder.find(pageUrl)
         if (found == null) {
             steps += context.getString(R.string.step_finder_nothing)
-            return Result.failure(
-                SiteSessions.failureWith(FailureReason.VIDEO_NOT_FOUND, rawError, steps)
-            )
+            // A post the site did hand over but with no video in it is nearly always photos.
+            val reason =
+                if (FailureReason.isNoVideoInPost(rawError.message)) FailureReason.NO_VIDEO_IN_POST
+                else FailureReason.VIDEO_NOT_FOUND
+            return Result.failure(SiteSessions.failureWith(reason, rawError, steps))
         }
         if (!shouldContinue()) return Result.failure(YoutubeDL.CanceledException())
         val stream = found.candidate.url

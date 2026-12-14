@@ -43,4 +43,17 @@ class FailureReasonTest {
         assertEquals(FailureReason.SESSION_REJECTED, FailureReason.classify(error, sessionTried = true))
         assertEquals(FailureReason.BLOCKED_BY_SECURITY, FailureReason.classify(error, sessionTried = false))
     }
+
+    @Test
+    fun aPostWithNoVideoIsRecognised() {
+        // What yt-dlp says for each photo of an Instagram photo post.
+        val photoPost =
+            "ERROR: [Instagram] AbCdEfGhIjK: No video formats found!; please report this issue on " +
+                "https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template."
+        assertTrue(FailureReason.isNoVideoInPost(photoPost))
+        assertTrue(FailureReason.isNoVideoInPost("ERROR: [Instagram] x: There is no video in this post"))
+        assertFalse(FailureReason.isNoVideoInPost("ERROR: Unsupported URL: https://example.com/"))
+        assertFalse(FailureReason.isNoVideoInPost("ERROR: [Instagram] x: login required"))
+        assertFalse(FailureReason.isNoVideoInPost(null))
+    }
 }

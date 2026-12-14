@@ -76,6 +76,8 @@ private val USER_REASONS =
         FailureReason.NEEDS_LOGIN,
         FailureReason.SESSION_REJECTED,
         FailureReason.VIDEO_NOT_FOUND,
+        // Kept here so the page can still be opened, in case it is a video after all.
+        FailureReason.NO_VIDEO_IN_POST,
     )
 
 fun DownloadState.needsUser(): Boolean = this is Error && failureReason() in USER_REASONS

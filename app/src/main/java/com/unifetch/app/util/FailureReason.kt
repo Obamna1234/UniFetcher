@@ -25,6 +25,11 @@ enum class FailureReason {
      * page and press play ("Action needed"). Never returned by [classify].
      */
     VIDEO_NOT_FOUND,
+    /**
+     * yt-dlp read the post but it holds no video (on Instagram and Facebook that is nearly always a
+     * photo post), and the video finder saw none either. Never returned by [classify].
+     */
+    NO_VIDEO_IN_POST,
     OTHER;
 
     companion object {
@@ -111,6 +116,15 @@ enum class FailureReason {
 
         private val storage =
             listOf("no space left", "not enough space for temporary files", "disk full")
+
+        /**
+         * True if yt-dlp recognised the post but found no video in it: "[Instagram] AbC: No video
+         * formats found!". Photo posts and photo carousels fail this way (once per photo).
+         */
+        fun isNoVideoInPost(message: String?): Boolean {
+            val m = message?.lowercase() ?: return false
+            return "no video formats found" in m || "there is no video in this post" in m
+        }
 
         /** Errors that a fresh browser session (cookies) might fix: 401, 403, 410 and similar. */
         private val sessionErrors =

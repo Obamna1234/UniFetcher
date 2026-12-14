@@ -656,6 +656,8 @@
     <string name="preview_play_failed">The video stopped loading. Check your connection and try again.</string>
     <string name="preview_public_only">Preview works without an account for public posts only.</string>
     <string name="preview_try_again">Try again</string>
+    <string name="preview_quality">Quality: %1$s</string>
+    <string name="reason_no_video_in_post">No video in this post: it looks like photos only. UniFetcher saves videos, not photos.</string>
     <string name="preview_quality_low">Low</string>
     <string name="preview_quality_medium">Medium</string>
     <string name="preview_quality_best">Best</string>

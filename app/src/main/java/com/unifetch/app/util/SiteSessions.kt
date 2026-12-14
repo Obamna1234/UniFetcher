@@ -374,6 +374,7 @@ fun FailureReason.label(context: Context): String =
             FailureReason.STORAGE -> R.string.reason_storage
             FailureReason.ALREADY_DOWNLOADED -> R.string.reason_already_downloaded
             FailureReason.VIDEO_NOT_FOUND -> R.string.reason_video_not_found
+            FailureReason.NO_VIDEO_IN_POST -> R.string.reason_no_video_in_post
             FailureReason.OTHER -> R.string.status_error
         }
     )

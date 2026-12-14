@@ -4,6 +4,7 @@ package com.unifetch.app.ui.page.preview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +17,8 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -208,6 +210,8 @@ fun PreviewPage(
                         text =
                             when {
                                 s.reason == null -> stringResource(R.string.preview_cant)
+                                s.reason == FailureReason.NO_VIDEO_IN_POST ->
+                                    stringResource(R.string.reason_no_video_in_post)
                                 s.playbackFailed -> stringResource(R.string.preview_play_failed)
                                 else -> s.reason.label(context)
                             },
@@ -240,7 +244,7 @@ fun PreviewPage(
                         }
                         FilledTonalButton(onClick = onDownload) {
                             Icon(Icons.Outlined.FileDownload, null)
-                            Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp))
+                            Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp), maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -267,31 +271,42 @@ fun PreviewPage(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (heights.size > 1) {
-                            Quality.entries.forEach { q ->
-                                FilterChip(
-                                    selected = quality == q,
-                                    onClick = {
-                                        resumeAt = player.currentPosition
-                                        quality = q
-                                    },
-                                    label = {
-                                        Text(
-                                            stringResource(
-                                                when (q) {
-                                                    Quality.LOW -> R.string.preview_quality_low
-                                                    Quality.MEDIUM -> R.string.preview_quality_medium
-                                                    Quality.BEST -> R.string.preview_quality_best
+                            // One small button with a menu, so the labels never get squeezed.
+                            var menuOpen by remember { mutableStateOf(false) }
+                            Box {
+                                OutlinedButton(onClick = { menuOpen = true }) {
+                                    Text(
+                                        stringResource(
+                                            R.string.preview_quality,
+                                            stringResource(quality.labelRes()),
+                                        ),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false },
+                                ) {
+                                    Quality.entries.forEach { q ->
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(q.labelRes())) },
+                                            onClick = {
+                                                menuOpen = false
+                                                if (q != quality) {
+                                                    resumeAt = player.currentPosition
+                                                    quality = q
                                                 }
-                                            )
+                                            },
                                         )
-                                    },
-                                )
+                                    }
+                                }
                             }
                         }
                     }
                     FilledTonalButton(onClick = onDownload) {
                         Icon(Icons.Outlined.FileDownload, null)
-                        Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp), maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -310,6 +325,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.CenteredColumn(
         content = content,
     )
 }
+
+private fun Quality.labelRes(): Int =
+    when (this) {
+        Quality.LOW -> R.string.preview_quality_low
+        Quality.MEDIUM -> R.string.preview_quality_medium
+        Quality.BEST -> R.string.preview_quality_best
+    }
 
 /** The player source for [plan]. Plain HTTPS only, and with no cache, nothing is saved. */
 private fun mediaSourceFor(plan: Plan): MediaSource =
