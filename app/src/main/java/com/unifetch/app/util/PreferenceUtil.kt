@@ -133,6 +133,7 @@ const val APP_LOCK_FAILED = "app_lock_failed"            // wrong PIN/pattern tr
 const val APP_LOCK_LOCKOUTS = "app_lock_lockouts"        // lockouts in a row (each one waits longer)
 const val APP_LOCK_LOCKED_UNTIL = "app_lock_locked_until"
 const val SECURE_SCREEN = "secure_screen"
+const val ACTIVITY_LOG = "activity_log"
 const val NOTIFICATION_DISCREET = "notification_discreet"
 const val STORAGE_MIN_FREE = "storage_min_free"
 const val TEMP_LOCATION = "temp_location"
@@ -248,6 +249,7 @@ private val StringPreferenceDefaults =
 private val BooleanPreferenceDefaults =
     mapOf(
         SECURE_SCREEN to true,
+        ACTIVITY_LOG to true,
         AUTO_SESSIONS to true,
         VIDEO_FINDER to true,
         SKIP_DUPLICATES to true,

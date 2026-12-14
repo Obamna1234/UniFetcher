@@ -52,6 +52,7 @@ import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.PlayerView
 import com.unifetch.app.R
+import com.unifetch.app.util.ActivityLog
 import com.unifetch.app.util.AppLock
 import com.unifetch.app.util.DownloadUtil
 import com.unifetch.app.util.FailureReason
@@ -119,6 +120,9 @@ fun PreviewPage(
                             .copy(extractAudio = false),
                 )
             }
+        result
+            .onSuccess { ActivityLog.addForLink("Preview opened", url) }
+            .onFailure { ActivityLog.addForLink("Preview failed", url, it.failureReason().name) }
         state =
             result.fold(
                 onSuccess = { info ->

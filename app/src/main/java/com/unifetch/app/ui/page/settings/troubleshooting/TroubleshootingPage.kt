@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Cookie
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Spellcheck
@@ -89,6 +90,14 @@ fun TroubleShootingPage(
 
                     Spacer(Modifier.height(8.dp))
                 }
+            }
+            item {
+                PreferenceItem(
+                    title = stringResource(R.string.activity_log),
+                    description = stringResource(R.string.activity_log_desc),
+                    icon = Icons.Outlined.BugReport,
+                    onClick = { onNavigateTo(Route.ACTIVITY_LOG) },
+                )
             }
             item { PreferenceSubtitle(text = stringResource(R.string.update)) }
             item {

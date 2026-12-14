@@ -43,6 +43,7 @@ import com.tencent.mmkv.MMKV
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
+import com.unifetch.app.util.ActivityLog
 import com.unifetch.app.util.AppLock
 import com.unifetch.app.util.YtdlpUpdateWorker
 import kotlinx.coroutines.CompletableDeferred
@@ -116,12 +117,16 @@ class App : Application() {
         VpnGuard.init(this)
         // Last: reading settings loads the database code, which needs context and applicationScope.
         AppLock.init(this)
+        ActivityLog.init(this)
+        ActivityLog.add("App opened", runCatching { getVersionReport() }.getOrDefault(""))
 
         Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e) }
     }
 
     private fun startCrashReportActivity(th: Throwable) {
         th.printStackTrace()
+        // Kept so it can be copied later from Settings → Troubleshooting.
+        ActivityLog.saveCrash(runCatching { getVersionReport() }.getOrDefault("") + "\n" + th.stackTraceToString())
         startActivity(
             Intent(this, CrashReportActivity::class.java)
                 .setAction("$packageName.error_report")

@@ -1,5 +1,6 @@
 package com.unifetch.app.download
 
+import com.unifetch.app.util.ActivityLog
 import com.unifetch.app.util.VpnGuard
 import android.app.PendingIntent
 import android.content.Context
@@ -407,6 +408,11 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                             return@onFailure
                         }
                         task.downloadState = errorOf(throwable, FetchInfo)
+                        ActivityLog.addForLink(
+                            "Couldn't read video",
+                            url,
+                            "${throwable.failureReason().name}: ${throwable.message.orEmpty().lineSequence().firstOrNull().orEmpty()}",
+                        )
                         // Waiting for the user: covered by the single "Needs you" notification.
                         if (!task.downloadState.needsUser()) NotificationUtil.notifyError(
                             title = viewState.title,
@@ -421,6 +427,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
 
     private fun Task.download() {
         check(downloadState == ReadyWithInfo && info != null)
+        ActivityLog.addForLink("Download started", url)
         if (type is TypeInfo.CustomCommand) {
             execute()
             return
@@ -474,6 +481,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                     .onSuccess { pathList ->
                         if (!isActive) return@onSuccess // cancelled meanwhile
                         downloadState = Completed(pathList.firstOrNull())
+                        ActivityLog.addForLink("Download finished", url)
 
                         val text =
                             appContext.getString(
@@ -503,6 +511,11 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                             return@onFailure
                         }
                         downloadState = errorOf(throwable, Download)
+                        ActivityLog.addForLink(
+                            "Download failed",
+                            url,
+                            "${throwable.failureReason().name}: ${throwable.message.orEmpty().lineSequence().firstOrNull().orEmpty()}",
+                        )
                         if (!downloadState.needsUser()) NotificationUtil.notifyError(
                             title = viewState.title,
                             textId = R.string.fetch_info_error_msg,

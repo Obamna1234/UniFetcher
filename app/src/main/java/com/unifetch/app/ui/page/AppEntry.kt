@@ -64,6 +64,7 @@ import com.unifetch.app.ui.page.settings.network.CookieProfilePage
 import com.unifetch.app.ui.page.settings.network.CookiesViewModel
 import com.unifetch.app.ui.page.settings.network.NetworkPreferences
 import com.unifetch.app.ui.page.settings.network.WebViewPage
+import com.unifetch.app.ui.page.settings.troubleshooting.ActivityLogPage
 import com.unifetch.app.ui.page.settings.troubleshooting.TroubleShootingPage
 import com.unifetch.app.ui.page.videolist.VideoListPage
 import kotlinx.coroutines.launch
@@ -270,5 +271,6 @@ fun NavGraphBuilder.settingsGraph(
         animatedComposable(Route.TROUBLESHOOTING) {
             TroubleShootingPage(onNavigateTo = onNavigateTo, onBack = onNavigateBack)
         }
+        animatedComposable(Route.ACTIVITY_LOG) { ActivityLogPage(onBack = onNavigateBack) }
     }
 }

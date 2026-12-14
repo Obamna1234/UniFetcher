@@ -659,4 +659,20 @@
     <string name="preview_quality_low">Low</string>
     <string name="preview_quality_medium">Medium</string>
     <string name="preview_quality_best">Best</string>
+
+    <!-- Activity and crash log -->
+    <string name="activity_log">Activity and crash log</string>
+    <string name="activity_log_desc">See what UniFetcher did and any crashes, and copy them for a bug report</string>
+    <string name="activity_log_keep">Keep an activity log</string>
+    <string name="activity_log_keep_desc">Stays on this phone only. Records site names, never full links, titles or cookies. Nothing is recorded in Incognito.</string>
+    <string name="activity_log_activity">Activity</string>
+    <string name="activity_log_crashes">Crashes</string>
+    <string name="activity_log_empty">Nothing recorded yet.</string>
+    <string name="activity_log_no_crashes">No crashes recorded.</string>
+    <string name="activity_log_copy_all">Copy everything</string>
+    <string name="activity_log_copy_activity">Copy activity</string>
+    <string name="activity_log_copy_crashes">Copy crashes</string>
+    <string name="activity_log_clear">Clear</string>
+    <string name="activity_log_copied">Copied</string>
+    <string name="activity_log_cleared">Log cleared</string>
 </resources>

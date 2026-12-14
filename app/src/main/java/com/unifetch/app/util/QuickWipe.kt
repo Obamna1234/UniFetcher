@@ -57,6 +57,9 @@ object QuickWipe {
             }
         if (!wiped) return Result.DOWNLOADS_RUNNING
 
+        // The activity and crash log names the sites downloads came from.
+        ActivityLog.clear()
+
         // Built-in browser data and in-memory thumbnails: these must be cleared on the main thread.
         withContext(Dispatchers.Main) {
             runCatching {
