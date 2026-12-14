@@ -10,8 +10,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import com.unifetch.app.App.Companion.applicationScope
 import com.unifetch.app.App.Companion.context
-import com.unifetch.app.App.Companion.startService
-import com.unifetch.app.App.Companion.stopService
 import com.unifetch.app.database.objects.CommandTemplate
 import com.unifetch.app.util.COMMAND_DIRECTORY
 import com.unifetch.app.util.DownloadUtil
@@ -177,7 +175,7 @@ object Downloader {
                 .combine(mutableQuickDownloadCount) { isRunning, cnt ->
                     if (!isRunning) cnt > 0 else true
                 }
-                .collect { if (it) startService() else stopService() }
+                .collect { App.setServiceNeeded("downloader", it) }
         }
     }
 

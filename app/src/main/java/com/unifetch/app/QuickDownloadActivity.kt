@@ -35,6 +35,9 @@ import com.unifetch.app.util.matchAllUrlsFromSharedText
 import com.unifetch.app.util.setLanguage
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import com.unifetch.app.download.DownloaderV2
+import com.unifetch.app.download.SERVICE_NEED_QUEUE
+import org.koin.android.ext.android.get
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 private const val TAG = "QuickDownloadActivity"
@@ -72,7 +75,9 @@ class QuickDownloadActivity : ComponentActivity() {
             finish()
         }
 
-        App.startService()
+        // Asked for while this screen is visible: Android 12+ refuses once the app is off screen,
+        // which is where a shared link's download would otherwise start (see onDestroy).
+        App.setServiceNeeded(SERVICE_NEED_SHARE, true)
 
         enableEdgeToEdge()
 
@@ -168,5 +173,18 @@ class QuickDownloadActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Hand the service over to the download queue before letting go of it, so there is no
+        // moment in which nobody needs it and it stops under a download that is just starting.
+        val downloader: DownloaderV2 = get()
+        if (downloader.hasUnfinished()) App.setServiceNeeded(SERVICE_NEED_QUEUE, true)
+        App.setServiceNeeded(SERVICE_NEED_SHARE, false)
+    }
+
+    private companion object {
+        const val SERVICE_NEED_SHARE = "share-screen"
     }
 }

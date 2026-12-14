@@ -173,16 +173,45 @@ class App : Application() {
             if (isServiceRunning) downloadService?.ensureForeground()
         }
 
-        fun startService() {
-            if (isServiceRunning) return
-            Intent(context.applicationContext, DownloadService::class.java).also { intent ->
-                context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        /** True from the moment the service is asked for, not only once it has connected. */
+        private var serviceBound = false
+
+        /** Who currently needs the service kept alive (the download queue, the share screen...). */
+        private val serviceNeeds = HashSet<String>()
+
+        /**
+         * Says whether [who] needs the download service. It runs while anyone needs it, so one
+         * part of the app finishing can't stop it under another part that is still downloading.
+         *
+         * Android 12+ only lets the service start while the app is on screen, so the share screen
+         * asks for it as soon as it opens and keeps it until the download has taken over.
+         */
+        fun setServiceNeeded(who: String, needed: Boolean) {
+            synchronized(serviceNeeds) {
+                if (needed) serviceNeeds.add(who) else serviceNeeds.remove(who)
+                if (serviceNeeds.isEmpty()) stopService() else startService()
             }
         }
 
-        fun stopService() {
-            if (!isServiceRunning) return
+        private fun startService() {
+            if (serviceBound) return
+            runCatching {
+                    Intent(context.applicationContext, DownloadService::class.java).also { intent ->
+                        serviceBound =
+                            context.applicationContext.bindService(
+                                intent,
+                                connection,
+                                Context.BIND_AUTO_CREATE,
+                            )
+                    }
+                }
+                .onFailure { it.printStackTrace() }
+        }
+
+        private fun stopService() {
+            if (!serviceBound) return
             try {
+                serviceBound = false
                 isServiceRunning = false
                 downloadService = null
                 context.applicationContext.run { unbindService(connection) }

@@ -53,6 +53,13 @@ private const val TAG = "DownloaderV2"
 
 private const val MAX_CONCURRENCY = 3
 
+/** Waiting to start, or still going. */
+private fun DownloadState.isUnfinished(): Boolean =
+    this == Idle || this is FetchingInfo || this == ReadyWithInfo || this is Running
+
+/** The download queue's name in [App.setServiceNeeded]. */
+const val SERVICE_NEED_QUEUE = "queue"
+
 /** A failed state that remembers its plain reason, even after the app restarts. */
 private fun errorOf(throwable: Throwable, action: Task.RestartableAction) =
     Error(throwable = throwable, action = action, reason = throwable.failureReason().name)
@@ -97,6 +104,10 @@ interface DownloaderV2 {
     fun remove(task: Task): Boolean
 
     // ---- Bulk actions for the download list's ⋮ menu ---------------------------------------
+
+    /** True while any download is waiting to start or still going. */
+    fun hasUnfinished(): Boolean =
+        getTaskStateMap().values.any { it.downloadState.isUnfinished() }
 
     private fun tasksWhere(predicate: (DownloadState) -> Boolean): List<Task> =
         getTaskStateMap().toMap().filter { (_, state) -> predicate(state.downloadState) }.keys.toList()
@@ -184,9 +195,10 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
         scope.launch(Dispatchers.Default) {
             snapshotFlow
                 .onEach { doYourWork() }
-                .map { it.countRunning() }
+                // Needed while anything is going or waiting its turn (same rule as hasUnfinished).
+                .map { map -> map.values.any { it.downloadState.isUnfinished() } }
                 .distinctUntilChanged()
-                .collect { if (it > 0) App.startService() else App.stopService() }
+                .collect { App.setServiceNeeded(SERVICE_NEED_QUEUE, it) }
         }
 
         // "Needs you" notification: how many downloads wait for a human check or login.
