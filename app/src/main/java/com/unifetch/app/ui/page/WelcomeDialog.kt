@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material3.AlertDialog
@@ -68,6 +71,18 @@ fun WelcomeDialog(onClick: () -> Unit) {
                     IconDescription(
                         icon = Icons.Outlined.FileDownload,
                         description = stringResource(R.string.download_desc),
+                    )
+                    IconDescription(
+                        icon = Icons.Outlined.PlayCircle,
+                        description = stringResource(R.string.welcome_preview),
+                    )
+                    IconDescription(
+                        icon = Icons.Outlined.Public,
+                        description = stringResource(R.string.welcome_public_only),
+                    )
+                    IconDescription(
+                        icon = Icons.Outlined.Lock,
+                        description = stringResource(R.string.welcome_privacy),
                     )
                     IconDescription(
                         icon = Icons.Outlined.Subscriptions,

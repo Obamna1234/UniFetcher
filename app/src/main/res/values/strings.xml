@@ -677,4 +677,9 @@
     <string name="activity_log_clear">Clear</string>
     <string name="activity_log_copied">Copied</string>
     <string name="activity_log_cleared">Log cleared</string>
+
+    <!-- Welcome guide additions -->
+    <string name="welcome_preview">Tap Preview on the download screen to watch a video first. Nothing is saved until you tap Download.</string>
+    <string name="welcome_public_only">Without logging in, only public posts work. Private accounts and stories show \"Needs login\".</string>
+    <string name="welcome_privacy">UniFetcher has no accounts, no tracking and sends nothing anywhere except to the site you download from. Use a VPN to hide your internet address from that site.</string>
 </resources>
