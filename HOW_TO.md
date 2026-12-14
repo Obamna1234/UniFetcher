@@ -85,6 +85,10 @@ Still stuck? [Report a bug](#6-copy-an-error-log-and-report-a-bug) and say which
 
 - **A download failed:** tap the failed download in the list and choose **Copy report**.
 - **The app crashed:** a crash screen appears. Tap **Copy and exit**.
+- **Later, or for anything else:** go to **Settings → Troubleshooting → Activity and crash log** and tap
+  **Copy everything**. It lists what UniFetcher did and the last 3 crashes. It stays on your phone, shows
+  site names only (never full links, titles or cookies), records nothing in Incognito, and **Clear** or
+  Quick wipe deletes it. You can switch it off on the same screen.
 - **Your phone details:** go to **Settings → About** and tap **Version**. Your app version and phone info are copied.
 - **Need a screenshot?** UniFetcher blocks screenshots by default. Turn off **Settings → Privacy & security → Hide from recent apps and screenshots** while you take it, then turn it back on.
 
@@ -269,3 +273,25 @@ UniFetcher doesn't touch your VPN. Everything it does (downloads, the built-in b
 2. Samsung: **Settings → Connections → More connection settings → VPN**. Xiaomi/Redmi: **Settings → Connection & sharing → VPN**.
 3. Tap the ⚙ next to your VPN and turn on **Always-on VPN** and **Block connections without VPN**.
 
+## 15. Preview a video before downloading, and opening links from other apps
+
+**Preview**
+
+1. Paste or share a link to UniFetcher as usual.
+2. On the download screen, tap **Preview**. The video plays straight from the site.
+3. Tap **Download** in the player if you want to keep it, or the **X** to close.
+
+- Nothing is saved while you watch: no file, no cache, no history.
+- UniFetcher doesn't track you, but the site you watch still sees a request from your internet address.
+  Use your VPN (section 14) to hide it.
+- It works without an Instagram or Facebook account for **public** posts only. Private accounts, stories
+  and posts a site hides from logged-out visitors show **Needs login**. Sites can change this at any time.
+- "Can't preview this one, but you can download it" means the site sends the video in a form the player
+  can't stream. Downloading still works.
+
+**Open a link from another app**
+
+- **Most reliable:** in the other app, tap **Share → UniFetcher**.
+- **Open with:** when you tap a link and Android shows an "Open with" list, pick **UniFetcher**. Recent
+  Android versions often open web links in your browser without asking; use Share in that case.
+- Either way UniFetcher only shows the Preview / Download screen. Nothing downloads by itself.

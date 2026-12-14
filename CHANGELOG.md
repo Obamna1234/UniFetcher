@@ -4,6 +4,21 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
 
 ## Unreleased
 
+- **Preview before download.** A new **Preview** button on the download screen plays the video straight from
+  the site without saving anything (no cache, no history). Low / Medium / Best quality, and a **Download**
+  button in the player. The app lock and "hide from recents" apply to the player too. Works without an
+  account for public posts only; private ones show "Needs login". Videos that can't be streamed say so and
+  can still be downloaded.
+- **Open links with UniFetcher.** UniFetcher is offered in Android's "Open with" list for web links, as well
+  as in the share sheet. It only opens the Preview / Download screen and never asks to be the default browser.
+- **Activity and crash log** (Settings → Troubleshooting): shows what UniFetcher did and the last 3 crashes,
+  with **Copy everything**, per-section copy buttons and **Clear**. Stays on the phone, records site names
+  only (never full links, video ids, titles, cookies or file paths), records nothing in Incognito, can be
+  switched off, and Quick wipe clears it.
+- **Fixed: crash and stuck downloads on Android 12 and later** when a download started while UniFetcher was
+  off screen (most often after sharing a link from another app). The "downloading" notification is now
+  started while the share screen is still open and kept until the download finishes.
+
 - **Better on hard sites.**
   - **Video finder** (Settings → Network, on by default): when yt-dlp can't read a page, UniFetcher opens it in
     its hidden built-in browser, notes the video stream the page's own player loads, and downloads that.
