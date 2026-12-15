@@ -295,3 +295,15 @@ UniFetcher doesn't touch your VPN. Everything it does (downloads, the built-in b
 - **Open with:** when you tap a link and Android shows an "Open with" list, pick **UniFetcher**. Recent
   Android versions often open web links in your browser without asking; use Share in that case.
 - Either way UniFetcher only shows the Preview / Download screen. Nothing downloads by itself.
+
+## 16. Importing a list of links from a file
+
+1. Save your links in a note, a text file or a web page (you can paste them with other text around them).
+2. In UniFetcher, tap **+** (new task), then **Import from file**.
+3. Pick one or more files. Files on the SD card or in cloud apps that show up in the picker work too.
+4. UniFetcher shows how many links it found and how many repeats it removed. Untick any you don't want and tap **Proceed**.
+
+- It reads what is **inside** the file, not its name. PDF files and Word files can't be read yet: copy the
+  links out as text, or save the page as HTML.
+- Links with a password in them, and links to your own phone or home network, are ignored.
+- Nothing is sent anywhere; the file is only read, never changed or deleted.

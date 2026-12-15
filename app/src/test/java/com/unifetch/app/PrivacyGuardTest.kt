@@ -79,4 +79,12 @@ class PrivacyGuardTest {
             for (word in banned) assertFalse("${f.name} mentions $word", word in text)
         }
     }
+
+    @Test
+    fun noCodeUsesAPIsThatCrashOnOlderAndroid() {
+        // InputStream.readNBytes needs Android 13; the app supports Android 7 and up.
+        val offenders = kotlinSources().filter { "readNBytes" in it.readText() && it.name != "LinkExtractor.kt" }
+        assertTrue("Use readAtMost instead of readNBytes: $offenders", offenders.isEmpty())
+        assertFalse("readNBytes is only allowed in a comment", Regex("""[.]readNBytes\(""").containsMatchIn(File(appDir, "src/main/java/com/unifetch/app/util/LinkExtractor.kt").readText()))
+    }
 }

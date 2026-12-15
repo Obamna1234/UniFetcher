@@ -44,6 +44,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.unifetch.app.util.LinkExtractor
+import com.unifetch.app.util.readAtMost
+import com.unifetch.app.util.makeToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -139,6 +150,84 @@ private fun InputUrlPageImpl(
     var showPasteDialog by remember { mutableStateOf(false) }
     var showSavedUrlDialog by remember { mutableStateOf(false) }
 
+    // Links found in files the person picked (spec v7: import from file).
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var importedLinks by remember { mutableStateOf<List<String>>(emptyList()) }
+    var importNote by remember { mutableStateOf<String?>(null) }
+    val importLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            if (uris.isEmpty()) return@rememberLauncherForActivityResult
+            scope.launch {
+                val combined =
+                    withContext(Dispatchers.IO) {
+                        LinkExtractor.combine(
+                            uris.map { uri ->
+                                runCatching {
+                                        // One byte past the limit, so a huge file is refused, not loaded.
+                                        context.contentResolver.openInputStream(uri)!!.use {
+                                            it.readAtMost(LinkExtractor.MAX_FILE_BYTES + 1)
+                                        }
+                                    }
+                                    .map { LinkExtractor.extract(it) }
+                                    .getOrDefault(
+                                        LinkExtractor.Found(
+                                            emptyList(),
+                                            LinkExtractor.Kind.UNREADABLE,
+                                        )
+                                    )
+                            }
+                        )
+                    }
+                if (combined.links.isEmpty()) {
+                    context.makeToast(
+                        if (combined.filesSkipped > 0) R.string.import_links_unsupported
+                        else R.string.import_links_none
+                    )
+                } else {
+                    importedLinks = combined.links
+                    importNote =
+                        buildString {
+                            append(
+                                context.getString(
+                                    R.string.import_links_found,
+                                    combined.links.size,
+                                    combined.filesRead,
+                                    combined.duplicatesRemoved,
+                                )
+                            )
+                            if (combined.filesSkipped > 0) {
+                                append(' ')
+                                append(
+                                    context.getString(
+                                        R.string.import_links_skipped,
+                                        combined.filesSkipped,
+                                    )
+                                )
+                            }
+                            if (combined.truncated) {
+                                append(' ')
+                                append(
+                                    context.getString(
+                                        R.string.import_links_truncated,
+                                        LinkExtractor.MAX_LINKS,
+                                    )
+                                )
+                            }
+                            if (combined.links.size > LinkExtractor.WARN_ABOVE) {
+                                append(' ')
+                                append(
+                                    context.getString(
+                                        R.string.import_links_many,
+                                        combined.links.size,
+                                    )
+                                )
+                            }
+                        }
+                }
+            }
+        }
+
     Column(modifier = modifier) {
         Header(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
@@ -202,6 +291,21 @@ private fun InputUrlPageImpl(
                         },
                     )
                 }
+            }
+
+            item(key = "import file") {
+                SuggestionChip(
+                    modifier = Modifier.animateItem(),
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                    label = { Text(stringResource(R.string.import_links_from_file)) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Outlined.FileOpen,
+                            contentDescription = null,
+                            modifier = Modifier.size(SuggestionChipDefaults.IconSize),
+                        )
+                    },
+                )
             }
 
             item(key = "saved urls") {
@@ -269,6 +373,18 @@ private fun InputUrlPageImpl(
         )
     }
 
+    if (importedLinks.isNotEmpty()) {
+        URLSelectionDialog(
+            urlListFromClipboard = importedLinks,
+            note = importNote,
+            onDismissRequest = {
+                importedLinks = emptyList()
+                importNote = null
+            },
+            onConfirm = { onActionPost(Action.ProceedWithURLs(it)) },
+        )
+    }
+
     if (showSavedUrlDialog) {
         SavedUrlDialogImpl(
             urls = savedLinks,
@@ -283,6 +399,7 @@ private fun InputUrlPageImpl(
 private fun URLSelectionDialog(
     modifier: Modifier = Modifier,
     urlListFromClipboard: List<String>,
+    note: String? = null,
     onDismissRequest: () -> Unit,
     onConfirm: (List<String>) -> Unit,
 ) {
@@ -313,7 +430,16 @@ private fun URLSelectionDialog(
             Box(modifier = Modifier.fillMaxSize()) {
                 HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
                 LazyColumn(modifier = Modifier.padding(bottom = 48.dp).heightIn(max = 600.dp)) {
-                    itemsIndexed(urlListFromClipboard) { index, url ->
+                if (note != null) {
+                    item(key = "note") {
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                itemsIndexed(urlListFromClipboard) { index, url ->
                         DialogCheckBoxItemVariant(text = url, checked = indexList.contains(index)) {
                             if (!it) {
                                 indexList -= index

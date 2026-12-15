@@ -24,6 +24,10 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
   reinstall doesn't wipe your setup. It never includes cookies, site sessions, the app-lock code, folders,
   download history or the proxy address. Importing shows how many settings will change and skips anything
   unknown or invalid.
+- **Import links from files.** On the "new task" screen, tap **Import from file** and pick one or more files
+  (a note, a text file, a saved web page). UniFetcher finds the links by looking inside the file, removes
+  repeats and tracking parts, shows how many it found, and lets you untick any before downloading. Large
+  lists show a "that's a lot" note. PDF and other non-text files aren't supported yet and are reported.
 - **Fixed: crash and stuck downloads on Android 12 and later** when a download started while UniFetcher was
   off screen (most often after sharing a link from another app). The "downloading" notification is now
   started while the share screen is still open and kept until the download finishes.

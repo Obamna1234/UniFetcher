@@ -694,4 +694,13 @@
     <string name="settings_import_bad_file">That isn\'t a UniFetcher settings file.</string>
     <string name="settings_export_done">Settings saved</string>
     <string name="settings_export_failed">Couldn\'t save the file</string>
+
+    <!-- Import links from files -->
+    <string name="import_links_from_file">Import from file</string>
+    <string name="import_links_none">No web links found in the file(s).</string>
+    <string name="import_links_unsupported">Those files can\'t be read yet. PDF and other non-text files aren\'t supported: copy the links out as text, or save the page as HTML.</string>
+    <string name="import_links_found">Found %1$d links in %2$d file(s). %3$d repeated links were removed.</string>
+    <string name="import_links_skipped">%1$d file(s) couldn\'t be read (PDF and other non-text files aren\'t supported yet).</string>
+    <string name="import_links_truncated">Only the first %1$d links are shown.</string>
+    <string name="import_links_many">That\'s a lot (%1$d). Untick any you don\'t want; downloads run a few at a time and can take a long while.</string>
 </resources>

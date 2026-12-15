@@ -22,6 +22,7 @@ import com.unifetch.app.ui.component.PreferenceItem
 import com.unifetch.app.util.PreferenceUtil
 import com.unifetch.app.util.SettingsBackup
 import com.unifetch.app.util.makeToast
+import com.unifetch.app.util.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,7 +69,7 @@ fun SettingsBackupItems() {
                                 // Read one byte past the limit so a huge file is refused, not loaded.
                                 val bytes =
                                     context.contentResolver.openInputStream(uri)!!.use {
-                                        it.readNBytes(SettingsBackup.MAX_FILE_BYTES + 1)
+                                        it.readAtMost(SettingsBackup.MAX_FILE_BYTES + 1)
                                     }
                                 SettingsBackup.parse(String(bytes)).getOrThrow()
                             }
