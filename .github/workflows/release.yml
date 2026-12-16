@@ -55,6 +55,8 @@ jobs:
       - name: Remove signing key
         if: always()
         run: |
+          # The Gradle background process still holds the signing details: stop it
+          ./gradlew --stop || true
           rm -f "$RUNNER_TEMP/unifetch.jks"
           # Later steps (third-party actions) must not see the signing details either
           { echo "UNIFETCH_KEYSTORE_FILE="; echo "UNIFETCH_KEYSTORE_PASSWORD="; echo "UNIFETCH_KEY_ALIAS="; echo "UNIFETCH_KEY_PASSWORD="; } >> "$GITHUB_ENV"

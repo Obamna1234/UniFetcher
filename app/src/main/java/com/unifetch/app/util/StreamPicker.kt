@@ -72,7 +72,8 @@ object StreamPicker {
      */
     fun isLocalAddress(url: String): Boolean {
         val host =
-            url.lowercase().substringAfter("://").substringBefore('/').substringBefore('?')
+            // OkHttp reads a backslash as a slash, so this does too ("https://127.0.0.1\@evil.com/").
+            url.lowercase().replace('\\', '/').substringAfter("://").substringBefore('/').substringBefore('?')
                 .substringBefore('#').substringAfterLast('@').let { h ->
                     if (h.startsWith("[")) h.substringBefore(']').removePrefix("[")
                     else h.substringBefore(':')

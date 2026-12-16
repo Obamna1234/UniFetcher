@@ -415,7 +415,9 @@ private val guardedClient: OkHttpClient by lazy {
         .addNetworkInterceptor(
             Interceptor { chain ->
             val request = chain.request()
-            val peer = chain.connection()?.route()?.socketAddress?.address
+            val route = chain.connection()?.route()
+            // Behind a proxy the connection goes to the proxy, which is checked by the person's own setup.
+            val peer = if (route?.proxy?.type() == java.net.Proxy.Type.DIRECT) route.socketAddress.address else null
             if (
                 request.url.scheme != "https" ||
                     StreamPicker.isLocalAddress(request.url.toString()) ||

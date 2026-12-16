@@ -28,6 +28,8 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
   first: never to this phone or the home network, including odd ways of writing those addresses and
   names that point there. With "Pause downloads when no VPN is active" on and the VPN off, the preview
   now waits too, and starts by itself when the VPN is back.
+- **Log clean-up covers quoted headers.** Cookie and Authorization values written inside quotes are fully
+  removed, and very long text is cut before it is cleaned, so it can't slow the app down.
 - **Preview checks every redirect.** The preview uses its own web client that refuses private and
   local addresses on every hop (names, connections and redirects) and never follows a redirect from
   https to http. The activity log also cuts links written without "https://" down to the site.

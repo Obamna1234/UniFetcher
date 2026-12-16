@@ -143,4 +143,11 @@ class StreamPickerTest {
         assertFalse(StreamPicker.isLocalAddress(addr(93, 184, 216, 34)))
         assertFalse(StreamPicker.isLocalAddress(addr(0x26, 0x06, 0x47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x11, 0x11)))
     }
+
+    @Test
+    fun aBackslashIsReadLikeASlash() {
+        assertTrue(StreamPicker.isLocalAddress("https://127.0.0.1\\@evil.com/x.mp4"))
+        assertTrue(StreamPicker.isLocalAddress("https://192.168.1.1\\x.mp4"))
+        assertFalse(StreamPicker.isLocalAddress("https://cdn.example.com/x.mp4"))
+    }
 }

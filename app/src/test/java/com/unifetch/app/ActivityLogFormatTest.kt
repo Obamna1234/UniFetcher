@@ -125,4 +125,24 @@ class ActivityLogFormatTest {
         // A site name alone is fine, and ordinary words stay.
         assertEquals("opened facebook.com fine", ActivityLogFormat.redact("opened facebook.com fine"))
     }
+
+    @Test
+    fun quotedHeadersAreFullyRemoved() {
+        val a = ActivityLogFormat.redact("""{'Cookie': 'SID=abc; HSID=def'}""")
+        assertFalse(a, "abc" in a || "def" in a || "HSID" in a)
+        val b = ActivityLogFormat.redact(""""Authorization": "Bearer abc123"""")
+        assertFalse(b, "abc123" in b)
+        val c = ActivityLogFormat.redact("""{"Set-Cookie": "a=1; b=2"}""")
+        assertFalse(c, "a=1" in c || "b=2" in c)
+    }
+
+    @Test
+    fun hugeTextIsCleanedQuickly() {
+        val text = "ab.".repeat(20_000) + "tail"
+        val start = System.nanoTime()
+        ActivityLogFormat.redact(text)
+        ActivityLogFormat.crashEntry("now", text)
+        val ms = (System.nanoTime() - start) / 1_000_000
+        assertTrue("took $ms ms", ms < 3_000)
+    }
 }

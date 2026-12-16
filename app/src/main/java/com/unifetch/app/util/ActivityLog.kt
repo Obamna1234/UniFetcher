@@ -25,13 +25,13 @@ object ActivityLogFormat {
 
     private val link = Regex("""\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s'"<>)\]]+""")
     // A link written without "https://", such as "instagram.com/reel/AbC/": the part after the site goes.
-    private val bareLink = Regex("""(?i)\b(?:[a-z0-9-]+\.)+[a-z]{2,}/[^\s'"<>)\]]*""")
+    private val bareLink = Regex("""(?i)\b(?:[a-z0-9-]{1,63}\.){1,6}[a-z]{2,24}/[^\s'"<>)\]]*""")
     // A whole cookie header: "Cookie: a=1; b=2" has several values, all removed.
-    private val cookieHeader = Regex("""(?i)\b(cookie|set-cookie)\b["']?\s*[:=][^\n"']*""")
+    private val cookieHeader = Regex("""(?i)\b(cookie|set-cookie)\b["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\n"']*)""")
     // name: value / name=value / "name":"value" / Authorization: Bearer abc
     private val secretPair =
         Regex(
-            """(?i)\b(authorization|token|session(?:id)?|sid|csrf\w*|password|passwd|secret|key|signature|sig)\b["']?\s*[:=]\s*(?:(?:bearer|basic)\s+)?["']?[^\s;,&'"]+"""
+            """(?i)\b(authorization|token|session(?:id)?|sid|csrf\w*|password|passwd|secret|key|signature|sig)\b["']?\s*[:=]\s*["']?(?:(?:bearer|basic)\s+)?[^\s;,&'"]+"""
         )
     // Long mixed letter-and-digit strings (tokens, ids). Plain long words such as error names stay.
     private val longToken =
@@ -55,8 +55,12 @@ object ActivityLogFormat {
     private val videoId = Regex("""(\[[A-Za-z][\w:.+-]*])\s+[^\s:]+:""")
 
     /** Removes links (keeping only the site), video ids, cookies, tokens and file paths. */
+    /** Longest text cleaned in one go; anything longer is cut first, so a huge line can't make it slow. */
+    private const val MAX_REDACT_INPUT = 30_000
+
     fun redact(text: String): String =
         text
+            .take(MAX_REDACT_INPUT)
             .replace(link) { "[link to ${siteOf(it.value)}]" }
             .replace(bareLink) { "[link to ${siteOf("https://" + it.value)}]" }
             .replace(videoId) { "${it.groupValues[1]}:" }
