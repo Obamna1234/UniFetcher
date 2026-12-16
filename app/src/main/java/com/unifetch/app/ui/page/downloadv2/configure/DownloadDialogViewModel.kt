@@ -1,5 +1,6 @@
 package com.unifetch.app.ui.page.downloadv2.configure
 
+import com.unifetch.app.util.EditQueue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unifetch.app.database.objects.CommandTemplate
@@ -68,6 +69,8 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
         data class DownloadWithPreset(
             val urlList: List<String>,
             val preferences: DownloadUtil.DownloadPreferences,
+            /** Links the person wants to set up one by one after these have been queued. */
+            val editSeparately: List<String> = emptyList(),
         ) : Action
 
         data class RunCommand(
@@ -98,17 +101,36 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
                 is Action.ProceedWithURLs -> proceedWithUrls(this)
                 is Action.FetchFormats -> fetchFormat(this)
                 is Action.FetchPlaylist -> fetchPlaylist(this)
-                is Action.DownloadWithPreset -> downloadWithPreset(urlList, preferences)
+                is Action.DownloadWithPreset ->
+                    downloadWithPreset(urlList, preferences, editSeparately)
                 is Action.RunCommand -> runCommand(url, template, preferences)
                 Action.HideSheet -> hideDialog()
                 is Action.ShowSheet -> showDialog(this)
                 Action.Cancel -> cancel()
-                Action.Reset -> resetSelectionState()
+                Action.Reset -> {
+                    resetSelectionState()
+                    // A link set up separately was fetched and its choices closed: show the next one.
+                    if (editQueue.isNotEmpty()) showNextEdit()
+                }
             }
         }
     }
 
+    /** Links the person chose to edit one by one; cleared whenever a new flow starts. */
+    private val editQueue = EditQueue()
+
+    private fun showNextEdit() {
+        val next = editQueue.next()
+        if (next == null) {
+            hideDialog()
+        } else {
+            mSheetStateFlow.update { SheetState.Configure(listOf(next)) }
+            mSheetValueFlow.update { SheetValue.Expanded }
+        }
+    }
+
     private fun proceedWithUrls(action: Action.ProceedWithURLs) {
+        editQueue.clear()
         mSheetStateFlow.update { SheetState.Configure(action.urlList) }
     }
 
@@ -177,9 +199,11 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
     private fun downloadWithPreset(
         urlList: List<String>,
         preferences: DownloadUtil.DownloadPreferences,
+        editSeparately: List<String> = emptyList(),
     ) {
         urlList.forEach { downloader.enqueue(Task(url = it, preferences = preferences)) }
-        hideDialog()
+        if (editSeparately.isNotEmpty()) editQueue.set(editSeparately)
+        if (editQueue.isNotEmpty()) showNextEdit() else hideDialog()
     }
 
     private fun runCommand(
@@ -208,6 +232,7 @@ class DownloadDialogViewModel(private val downloader: DownloaderV2) : ViewModel(
     }
 
     private fun showDialog(action: Action.ShowSheet) {
+        editQueue.clear()
         val urlList = action.urlList
         if (!urlList.isNullOrEmpty()) {
             mSheetStateFlow.update { SheetState.Configure(urlList) }

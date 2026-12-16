@@ -703,4 +703,15 @@
     <string name="import_links_skipped">%1$d file(s) couldn\'t be read (PDF and other non-text files aren\'t supported yet).</string>
     <string name="import_links_truncated">Only the first %1$d links are shown.</string>
     <string name="import_links_many">That\'s a lot (%1$d). Untick any you don\'t want; downloads run a few at a time and can take a long while.</string>
+
+    <!-- Several links: same settings for all, edit some one by one -->
+    <string name="edit_separately_title">Settings for each link</string>
+    <string name="edit_separately_choose">Choose links to edit one by one</string>
+    <string name="edit_separately_count">%1$d link(s) to edit one by one</string>
+    <string name="edit_separately_hint">The other %1$d link(s) use the settings above. Tap to pick any you want to set up yourself.</string>
+    <string name="edit_separately_dialog_title">Edit these one by one</string>
+    <string name="saved_links_selected">%1$d of %2$d selected</string>
+    <string name="saved_links_remove_selected">Remove selected</string>
+    <string name="saved_links_remove_count">Remove %1$d saved link(s)?</string>
+    <string name="edit_separately_done">Done</string>
 </resources>

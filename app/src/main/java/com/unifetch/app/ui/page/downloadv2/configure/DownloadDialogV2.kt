@@ -98,6 +98,7 @@ import com.unifetch.app.R
 import com.unifetch.app.ui.common.HapticFeedback.longPressHapticFeedback
 import com.unifetch.app.ui.common.motion.materialSharedAxisX
 import com.unifetch.app.ui.component.ButtonChip
+import com.unifetch.app.util.LinkSelection
 import com.unifetch.app.ui.component.DrawerSheetSubtitle
 import com.unifetch.app.ui.component.OutlinedButtonWithIcon
 import com.unifetch.app.ui.component.SealModalBottomSheet
@@ -390,6 +391,18 @@ private fun DownloadDialogContent(
                         onPreferencesUpdate = onPreferencesUpdate,
                         onPresetEdit = onPresetEdit,
                         onDismissRequest = { onActionPost(Action.HideSheet) },
+                        links = state.urlList,
+                        onDownloadEditing = { type, separately ->
+                            // Same settings for most links; the chosen ones are then set up one by one.
+                            val split = LinkSelection.split(state.urlList, separately.toSet())
+                            onActionPost(
+                                Action.DownloadWithPreset(
+                                    urlList = split.together,
+                                    preferences = preferences.copy(extractAudio = type == Audio),
+                                    editSeparately = split.separately,
+                                )
+                            )
+                        },
                     ) {
                         onActionPost(
                             Action.DownloadWithPreset(
@@ -703,10 +716,15 @@ fun ConfigurePagePlaylistVariant(
     onPreferencesUpdate: (DownloadUtil.DownloadPreferences) -> Unit,
     onPresetEdit: (DownloadType?) -> Unit = {},
     onDismissRequest: () -> Unit,
+    /** All the links this page is about; with 2 or more, the person can pick some to edit one by one. */
+    links: List<String> = emptyList(),
+    onDownloadEditing: (DownloadType, List<String>) -> Unit = { _, _ -> },
     onDownload: (DownloadType) -> Unit,
 ) {
 
     var selectedType by remember(initialDownloadType) { mutableStateOf(initialDownloadType) }
+    var editSeparately by remember(links) { mutableStateOf(emptySet<String>()) }
+    var showEditPicker by remember { mutableStateOf(false) }
 
     Column {
         Column(modifier = modifier.padding(horizontal = 20.dp)) {
@@ -735,6 +753,29 @@ fun ConfigurePagePlaylistVariant(
                 onEdit = { onPresetEdit(selectedType) },
             )
             PageContentChoice(preferences = preferences, onPreferencesUpdate = onPreferencesUpdate)
+            if (links.size > 1) {
+                DrawerSheetSubtitle(text = stringResource(R.string.edit_separately_title))
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    ButtonChip(
+                        icon = Icons.Outlined.Edit,
+                        label =
+                            if (editSeparately.isEmpty())
+                                stringResource(R.string.edit_separately_choose)
+                            else
+                                stringResource(R.string.edit_separately_count, editSeparately.size),
+                        onClick = { showEditPicker = true },
+                    )
+                }
+                Text(
+                    text =
+                        stringResource(
+                            R.string.edit_separately_hint,
+                            links.size - editSeparately.size,
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                )
+            }
         }
         var expanded by remember { mutableStateOf(false) }
         ExpandableTitle(expanded = expanded, onClick = { expanded = true }) {
@@ -756,11 +797,29 @@ fun ConfigurePagePlaylistVariant(
             useFormatSelection = false,
             onCancel = onDismissRequest,
             onDownload = {
-                onDownload(initialDownloadType)
-                onDismissRequest()
+                if (editSeparately.isEmpty()) {
+                    // The type the person picked here, not the one the page opened with.
+                    onDownload(selectedType)
+                    onDismissRequest()
+                } else {
+                    // The sheet stays open: the chosen links come up one by one.
+                    onDownloadEditing(selectedType, LinkSelection.inOrder(links, editSeparately))
+                }
             },
             onFetchInfo = { throw IllegalStateException() },
             onTaskStart = { throw IllegalStateException() },
+        )
+    }
+
+    if (showEditPicker) {
+        URLSelectionDialog(
+            urlListFromClipboard = links,
+            title = stringResource(R.string.edit_separately_dialog_title),
+            confirmLabel = stringResource(R.string.edit_separately_done),
+            initiallySelected = editSeparately,
+            allowEmpty = true,
+            onDismissRequest = { showEditPicker = false },
+            onConfirm = { editSeparately = it.toSet() },
         )
     }
 }

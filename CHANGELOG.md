@@ -24,6 +24,16 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
   reinstall doesn't wipe your setup. It never includes cookies, site sessions, the app-lock code, folders,
   download history or the proxy address. Importing shows how many settings will change and skips anything
   unknown or invalid.
+- **Saved links: tick as many as you like.** The Saved links list now has tick boxes and a **Select all**
+  box (with "3 of 10 selected"), so you no longer pick one at a time. **Remove selected** deletes the
+  ticked ones after a confirmation; swiping a link away still works. Ticking one link opens the usual
+  screen, ticking several opens the "same settings for all" screen.
+- **Several links: same settings for all, or edit some yourself.** On that screen, **Choose links to edit
+  one by one** lets you pick links to set up separately. The rest download with the shared settings;
+  the ones you picked then come up one at a time on the normal screen. Swiping the sheet away stops
+  the rest.
+- **Fixed: Audio/Video choice on the several-links and playlist screens.** The page used the type it
+  opened with, so choosing Audio there could be ignored.
 - **Import links from files.** On the "new task" screen, tap **Import from file** and pick one or more files
   (a note, a text file, a saved web page). UniFetcher finds the links by looking inside the file, removes
   repeats and tracking parts, shows how many it found, and lets you untick any before downloading. Large

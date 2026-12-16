@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.TextButton
+import com.unifetch.app.util.LinkSelection
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -396,28 +398,44 @@ private fun InputUrlPageImpl(
 }
 
 @Composable
-private fun URLSelectionDialog(
+internal fun URLSelectionDialog(
     modifier: Modifier = Modifier,
     urlListFromClipboard: List<String>,
     note: String? = null,
+    title: String? = null,
+    confirmLabel: String? = null,
+    /** Links ticked at the start; null means all of them. */
+    initiallySelected: Set<String>? = null,
+    /** Allow confirming with nothing ticked (for "edit these separately"). */
+    allowEmpty: Boolean = false,
     onDismissRequest: () -> Unit,
     onConfirm: (List<String>) -> Unit,
 ) {
     val indexList =
         remember(urlListFromClipboard) {
-            mutableStateListOf<Int>().apply { addAll(urlListFromClipboard.indices) }
+            mutableStateListOf<Int>().apply {
+                addAll(
+                    urlListFromClipboard.indices.filter {
+                        initiallySelected == null || urlListFromClipboard[it] in initiallySelected
+                    }
+                )
+            }
         }
 
     SealDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
-        title = { Text(stringResource(R.string.select_multiple_link, urlListFromClipboard.size)) },
+        title = {
+            Text(
+                title ?: stringResource(R.string.select_multiple_link, urlListFromClipboard.size)
+            )
+        },
         icon = { Icon(Icons.Outlined.AddLink, null) },
         confirmButton = {
             FilledButtonWithIcon(
                 icon = Icons.AutoMirrored.Outlined.ArrowForward,
-                text = stringResource(R.string.proceed),
-                enabled = indexList.isNotEmpty(),
+                text = confirmLabel ?: stringResource(R.string.proceed),
+                enabled = allowEmpty || indexList.isNotEmpty(),
             ) {
                 onConfirm(indexList.map { urlListFromClipboard[it] })
                 onDismissRequest()
@@ -588,8 +606,15 @@ private fun SavedUrlDialogImpl(
     if (urls.isEmpty()) {
         onDismissRequest()
     }
-    var selectedUrl: String? by remember(urls.size) { mutableStateOf(null) }
+    // Tick as many as you like, or all at once; nothing is ticked at the start.
+    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var confirmRemove by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
+    val selection = LinkSelection.state(urls, selected)
+    val selectedCount = urls.count { it in selected }
+
+    // A link that was swiped away is no longer ticked.
+    LaunchedEffect(urls.size) { selected = LinkSelection.prune(urls, selected) }
 
     SealDialog(
         modifier = modifier,
@@ -601,24 +626,25 @@ private fun SavedUrlDialogImpl(
             FilledButtonWithIcon(
                 icon = Icons.AutoMirrored.Outlined.ArrowForward,
                 text = stringResource(R.string.proceed),
-                enabled = selectedUrl != null,
+                enabled = selection != LinkSelection.State.NONE,
             ) {
-                onActionPost(Action.ProceedWithURLs(listOf(selectedUrl!!)))
+                // In the order of the saved list; one link opens the normal screen, several
+                // open the "same settings for all" screen.
+                onActionPost(Action.ProceedWithURLs(LinkSelection.inOrder(urls, selected)))
             }
         },
         text = {
             Box(modifier = Modifier.animateContentSize()) {
                 HorizontalDivider(Modifier.align(Alignment.TopCenter).zIndex(1f))
-                HorizontalDivider(Modifier.align(Alignment.BottomCenter).zIndex(1f))
 
-                LazyColumn(modifier = Modifier.heightIn(max = 600.dp)) {
-                    items(items = urls, key = { it }) {
+                LazyColumn(modifier = Modifier.padding(bottom = 52.dp).heightIn(max = 600.dp)) {
+                    items(items = urls, key = { it }) { url ->
                         val dismissState = rememberSwipeToDismissBoxState()
                         LaunchedEffect(dismissState.currentValue) {
                             when (dismissState.currentValue) {
                                 SwipeToDismissBoxValue.EndToStart -> {
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onRemoveLink(it)
+                                    onRemoveLink(url)
                                 }
                                 else -> {}
                             }
@@ -659,11 +685,48 @@ private fun SavedUrlDialogImpl(
                             },
                         ) {
                             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                                DialogSingleChoiceItemVariant(
-                                    text = it,
-                                    selected = selectedUrl == it,
-                                    onSelect = { selectedUrl = it },
+                                DialogCheckBoxItemVariant(
+                                    text = url,
+                                    checked = url in selected,
+                                    onValueChange = { selected = LinkSelection.toggle(selected, url) },
                                 )
+                            }
+                        }
+                    }
+                }
+
+                Column(modifier = Modifier.align(Alignment.BottomCenter)) {
+                    HorizontalDivider()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(52.dp),
+                    ) {
+                        TriStateCheckbox(
+                            state =
+                                when (selection) {
+                                    LinkSelection.State.NONE -> ToggleableState.Off
+                                    LinkSelection.State.SOME -> ToggleableState.Indeterminate
+                                    LinkSelection.State.ALL -> ToggleableState.On
+                                },
+                            onClick = { selected = LinkSelection.toggleAll(urls, selected) },
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.select_all))
+                            if (selectedCount > 0) {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            R.string.saved_links_selected,
+                                            selectedCount,
+                                            urls.size,
+                                        ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                        if (selectedCount > 0) {
+                            TextButton(onClick = { confirmRemove = true }) {
+                                Text(stringResource(R.string.saved_links_remove_selected))
                             }
                         }
                     }
@@ -671,4 +734,24 @@ private fun SavedUrlDialogImpl(
             }
         },
     )
+
+    if (confirmRemove) {
+        SealDialog(
+            icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+            title = { Text(stringResource(R.string.saved_links_remove_count, selectedCount)) },
+            onDismissRequest = { confirmRemove = false },
+            dismissButton = { OutlinedDismissButton(onClick = { confirmRemove = false }) },
+            confirmButton = {
+                FilledButtonWithIcon(
+                    icon = Icons.Outlined.Delete,
+                    text = stringResource(R.string.remove),
+                ) {
+                    LinkSelection.inOrder(urls, selected).forEach(onRemoveLink)
+                    selected = emptySet()
+                    confirmRemove = false
+                }
+            },
+            text = {},
+        )
+    }
 }

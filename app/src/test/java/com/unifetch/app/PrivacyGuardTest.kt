@@ -87,4 +87,13 @@ class PrivacyGuardTest {
         assertTrue("Use readAtMost instead of readNBytes: $offenders", offenders.isEmpty())
         assertFalse("readNBytes is only allowed in a comment", Regex("""[.]readNBytes\(""").containsMatchIn(File(appDir, "src/main/java/com/unifetch/app/util/LinkExtractor.kt").readText()))
     }
+
+    @Test
+    fun theSeveralLinksScreenUsesTheTypeThePersonPicked() {
+        val src = File(appDir, "src/main/java/com/unifetch/app/ui/page/downloadv2/configure/DownloadDialogV2.kt").readText()
+        assertFalse(
+            "ConfigurePagePlaylistVariant must pass selectedType, not the type it opened with",
+            src.contains("onDownload(initialDownloadType)"),
+        )
+    }
 }

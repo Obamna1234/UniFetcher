@@ -307,3 +307,12 @@ UniFetcher doesn't touch your VPN. Everything it does (downloads, the built-in b
   links out as text, or save the page as HTML.
 - Links with a password in them, and links to your own phone or home network, are ignored.
 - Nothing is sent anywhere; the file is only read, never changed or deleted.
+
+## 17. Saved links and many links at once
+
+1. Tap **+**, then the **Saved links** chip.
+2. Tick the links you want, or tick **Select all**. The count shows how many are ticked.
+3. **Remove selected** deletes the ticked ones (it asks first). You can also swipe a single link to the left.
+4. Tap **Continue**. One link opens the normal screen. Several open the "same settings for all" screen.
+5. To give some links their own settings, tap **Choose links to edit one by one**, tick them, tap **Done**,
+   then **Download**. The others start downloading with the shared settings and your picks come up one at a time.
