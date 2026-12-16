@@ -33,19 +33,19 @@ jobs:
         api-level: [24, 35]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6
         with:
           java-version: "21"
           distribution: temurin
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6
         with:
           cache-provider: basic
 
@@ -67,14 +67,9 @@ jobs:
 
       - name: Choose the signing key
         env:
-          OLD_B64: ${{ secrets.UNIFETCH_KEYSTORE_BASE64 }}
-          OLD_PW: ${{ secrets.UNIFETCH_KEYSTORE_PASSWORD }}
-          OLD_ALIAS: ${{ secrets.UNIFETCH_KEY_ALIAS }}
-          OLD_KPW: ${{ secrets.UNIFETCH_KEY_PASSWORD }}
           NEW_B64: ${{ secrets.UNIFETCH_NEW_KEYSTORE_BASE64 }}
           NEW_PW: ${{ secrets.UNIFETCH_NEW_KEYSTORE_PASSWORD }}
           NEW_ALIAS: ${{ secrets.UNIFETCH_NEW_KEY_ALIAS }}
-          ROTATE_FROM_OLD_KEY: ${{ vars.ROTATE_FROM_OLD_KEY }}
         run: bash .github/scripts/choose-signing-key.sh optional
 
       - name: Build release APK
@@ -90,13 +85,12 @@ jobs:
           sleep 2
           curl -sfI http://127.0.0.1:8000/unifetcher-smoke-test.mp4 | head -n 1
 
-      - name: Key rotation (only when both keys are set)
-        if: env.ROTATE == '1'
-        run: bash .github/scripts/sign-rotated.sh app/build/outputs/apk/generic/release
-
       - name: Remove signing key
         if: always()
-        run: rm -f "$RUNNER_TEMP/unifetch.jks" "$RUNNER_TEMP/unifetch-new.jks"
+        run: |
+          rm -f "$RUNNER_TEMP/unifetch.jks"
+          # Later steps (third-party actions) must not see the signing details either
+          { echo "UNIFETCH_KEYSTORE_FILE="; echo "UNIFETCH_KEYSTORE_PASSWORD="; echo "UNIFETCH_KEY_ALIAS="; echo "UNIFETCH_KEY_PASSWORD="; } >> "$GITHUB_ENV"
 
       - name: Enable hardware acceleration for the emulator
         run: |
@@ -105,7 +99,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Start emulator and test UniFetcher
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
@@ -117,7 +111,7 @@ jobs:
 
       - name: Upload logs and screenshot
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: smoke-test-logs-android-${{ matrix.api-level }}
           path: smoke-test-logs/

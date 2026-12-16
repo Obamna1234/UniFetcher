@@ -714,4 +714,5 @@
     <string name="saved_links_remove_selected">Remove selected</string>
     <string name="saved_links_remove_count">Remove %1$d saved link(s)?</string>
     <string name="edit_separately_done">Done</string>
+    <string name="preview_vpn_off">Preview is paused while your VPN is off, as set in Settings → Network. It starts again by itself when the VPN is back on.</string>
 </resources>

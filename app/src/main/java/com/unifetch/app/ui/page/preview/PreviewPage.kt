@@ -2,6 +2,11 @@
 
 package com.unifetch.app.ui.page.preview
 
+import androidx.media3.datasource.ResolvingDataSource
+import com.unifetch.app.util.StreamPicker
+import com.unifetch.app.util.VpnGuard
+import java.io.IOException
+import java.net.InetAddress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +77,9 @@ private sealed interface PreviewState {
 
     data class Ready(val info: VideoInfo) : PreviewState
 
+    /** "Pause downloads when no VPN is active" is on and the VPN is off: nothing is contacted. */
+    data object VpnOff : PreviewState
+
     /** [reason] is null when the video was found but can't be streamed (download still works). */
     data class Failed(val reason: FailureReason?, val playbackFailed: Boolean = false) :
         PreviewState
@@ -111,7 +119,16 @@ fun PreviewPage(
         }
     }
 
-    LaunchedEffect(url, lookup) {
+    // The same rule as downloads: with "Pause downloads when no VPN is active" on and the VPN off,
+    // the preview doesn't contact anything. It starts by itself when the VPN is back.
+    val vpnOn by VpnGuard.vpnOn.collectAsState()
+    val vpnAllows = !VpnGuard.isRequired() || vpnOn
+
+    LaunchedEffect(url, lookup, vpnAllows) {
+        if (!vpnAllows) {
+            state = PreviewState.VpnOff
+            return@LaunchedEffect
+        }
         state = PreviewState.Loading
         val result =
             withContext(Dispatchers.IO) {
@@ -201,6 +218,20 @@ fun PreviewPage(
                         stringResource(R.string.preview_loading),
                         color = Color.White,
                         modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+
+            PreviewState.VpnOff ->
+                CenteredColumn {
+                    Text(
+                        stringResource(R.string.vpn_paused_title),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        stringResource(R.string.preview_vpn_off),
+                        color = Color.White,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
 
@@ -343,11 +374,14 @@ private fun mediaSourceFor(plan: Plan): MediaSource =
 private fun sourceOf(stream: PreviewPlan.Stream): MediaSource {
     val userAgent = stream.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
     val otherHeaders = stream.headers.filterKeys { !it.equals("User-Agent", true) }
-    val dataSource =
+    val http =
         DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(false)
             .setDefaultRequestProperties(otherHeaders)
             .also { if (userAgent != null) it.setUserAgent(userAgent) }
+    // Every request (the page's playlist parts too) is checked first: never to this phone or the
+    // home network, also not when a public-looking name points there.
+    val dataSource = ResolvingDataSource.Factory(http, publicOnly)
     val item = MediaItem.fromUri(stream.url)
     return when (stream.kind) {
         PreviewPlan.Kind.HLS -> HlsMediaSource.Factory(dataSource).createMediaSource(item)
@@ -355,3 +389,16 @@ private fun sourceOf(stream: PreviewPlan.Stream): MediaSource {
             ProgressiveMediaSource.Factory(dataSource).createMediaSource(item)
     }
 }
+
+private val publicOnly =
+    ResolvingDataSource.Resolver { dataSpec ->
+        val host = dataSpec.uri.host
+        if (host.isNullOrBlank() || StreamPicker.isLocalAddress(dataSpec.uri.toString())) {
+            throw IOException("Blocked: local address")
+        }
+        val addresses = InetAddress.getAllByName(host)
+        if (addresses.isEmpty() || addresses.any { StreamPicker.isLocalAddress(it) }) {
+            throw IOException("Blocked: the name points to a local address")
+        }
+        dataSpec
+    }

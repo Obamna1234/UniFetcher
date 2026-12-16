@@ -2,7 +2,7 @@
 # on the GitHub Releases page with automatically written release notes.
 #
 # Security: the signing secrets live in the "release" environment and this job only runs for
-# version tags. The key is picked by choose-signing-key.sh (normally just UNIFETCH_NEW_*).
+# version tags. The key is picked by choose-signing-key.sh (only UNIFETCH_NEW_*).
 name: Release
 
 on:
@@ -22,33 +22,28 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6
         with:
           java-version: "21"
           distribution: temurin
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6
         with:
           # GitHub's own cache only (the default "enhanced" mode uses an outside service)
           cache-provider: basic
 
       - name: Choose the signing key
         env:
-          OLD_B64: ${{ secrets.UNIFETCH_KEYSTORE_BASE64 }}
-          OLD_PW: ${{ secrets.UNIFETCH_KEYSTORE_PASSWORD }}
-          OLD_ALIAS: ${{ secrets.UNIFETCH_KEY_ALIAS }}
-          OLD_KPW: ${{ secrets.UNIFETCH_KEY_PASSWORD }}
           NEW_B64: ${{ secrets.UNIFETCH_NEW_KEYSTORE_BASE64 }}
           NEW_PW: ${{ secrets.UNIFETCH_NEW_KEYSTORE_PASSWORD }}
           NEW_ALIAS: ${{ secrets.UNIFETCH_NEW_KEY_ALIAS }}
-          ROTATE_FROM_OLD_KEY: ${{ vars.ROTATE_FROM_OLD_KEY }}
         run: bash .github/scripts/choose-signing-key.sh required
 
       - name: Build signed release APKs
@@ -57,13 +52,12 @@ jobs:
           APP_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
         run: ./gradlew assembleGenericRelease -PappVersion="$APP_VERSION" --stacktrace
 
-      - name: Key rotation (only when both keys are set)
-        if: env.ROTATE == '1'
-        run: bash .github/scripts/sign-rotated.sh app/build/outputs/apk/generic/release
-
       - name: Remove signing key
         if: always()
-        run: rm -f "$RUNNER_TEMP/unifetch.jks" "$RUNNER_TEMP/unifetch-new.jks"
+        run: |
+          rm -f "$RUNNER_TEMP/unifetch.jks"
+          # Later steps (third-party actions) must not see the signing details either
+          { echo "UNIFETCH_KEYSTORE_FILE="; echo "UNIFETCH_KEYSTORE_PASSWORD="; echo "UNIFETCH_KEY_ALIAS="; echo "UNIFETCH_KEY_PASSWORD="; } >> "$GITHUB_ENV"
 
       - name: Check the APKs are signed
         run: |
@@ -74,7 +68,7 @@ jobs:
           done
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5  # v3
         with:
           # The in-app update check reads the version from this title.
           name: UniFetcher ${{ github.ref_name }}

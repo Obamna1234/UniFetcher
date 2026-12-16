@@ -58,26 +58,99 @@ object StreamPicker {
         }
     }
 
+    private val localSuffixes =
+        listOf(
+            ".localhost", ".local", ".internal", ".lan", ".home.arpa", ".localdomain", ".intranet",
+            ".corp", ".home",
+        )
+
     /**
-     * True for links to this device or the home network (localhost, 10.x, 192.168.x, 172.16-31.x,
-     * 169.254.x, .local). A web page could ask for these, but they're never the video, so the finder
-     * never downloads them.
+     * True for links to this device or the home network: localhost, private and link-local
+     * addresses (also written in odd ways such as `0x7f.1`, `017700000001`, `[::ffff:127.0.0.1]`),
+     * the carrier-grade range 100.64/10, and names like `.local` or `.internal`. A web page could
+     * ask for these, but they're never the video, so the finder and the preview never open them.
      */
     fun isLocalAddress(url: String): Boolean {
         val host =
             url.lowercase().substringAfter("://").substringBefore('/').substringBefore('?')
-                .substringAfterLast('@').let { h ->
-                    if (h.startsWith("[")) h.substringBefore(']').removePrefix("[") else h.substringBefore(':')
+                .substringBefore('#').substringAfterLast('@').let { h ->
+                    if (h.startsWith("[")) h.substringBefore(']').removePrefix("[")
+                    else h.substringBefore(':')
                 }
-        if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return true
-        if (host == "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) {
-            return host.contains(':')
+                .trimEnd('.')
+        if (host.isEmpty()) return true
+        if (host == "localhost" || localSuffixes.any { host.endsWith(it) }) return true
+        if (':' in host) {
+            // A literal IPv6 address (never looked up: only digits, a-f, ':' and '.').
+            if (!host.all { it in "0123456789abcdef:." }) return true
+            return runCatching { isLocalAddress(java.net.InetAddress.getByName(host)) }.getOrDefault(true)
         }
-        val parts = host.split('.').map { it.toIntOrNull() ?: return false }
-        if (parts.size != 4) return false
-        val (a, b) = parts
-        return a == 127 || a == 10 || a == 0 || (a == 192 && b == 168) || (a == 172 && b in 16..31) ||
-            (a == 169 && b == 254)
+        val lastLabel = host.substringAfterLast('.')
+        val numeric = lastLabel.isNotEmpty() && (lastLabel.all { it.isDigit() } || lastLabel.startsWith("0x"))
+        if (!numeric) return false
+        // Looks like an IPv4 address in some notation: block it unless it is clearly a public one.
+        val bytes = parseIpv4(host) ?: return true
+        return isLocalBytes(bytes)
+    }
+
+    /** True if this resolved address is on this device or a private/special-use network. */
+    fun isLocalAddress(address: java.net.InetAddress): Boolean =
+        address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
+            address.isSiteLocalAddress || address.isMulticastAddress ||
+            isLocalBytes(address.address)
+
+    /** Reads an IPv4 address the way old network tools do: 1 to 4 parts, decimal, octal or 0x hex. */
+    private fun parseIpv4(host: String): ByteArray? {
+        val parts = host.split('.')
+        if (parts.size !in 1..4) return null
+        val numbers =
+            parts.map { part ->
+                when {
+                    part.isEmpty() -> return null
+                    part.startsWith("0x") -> part.drop(2).toLongOrNull(16)
+                    part.length > 1 && part.startsWith("0") -> part.drop(1).toLongOrNull(8)
+                    else -> part.toLongOrNull()
+                } ?: return null
+            }
+        // The last part fills all the remaining bytes.
+        val lastBytes = 5 - parts.size
+        val limit = 1L shl (8 * lastBytes)
+        if (numbers.dropLast(1).any { it !in 0..255 } || numbers.last() !in 0 until limit) return null
+        var value = 0L
+        numbers.dropLast(1).forEach { value = (value shl 8) or it }
+        value = (value shl (8 * lastBytes)) or numbers.last()
+        return ByteArray(4) { ((value shr (8 * (3 - it))) and 0xFF).toByte() }
+    }
+
+    private fun isLocalBytes(b: ByteArray): Boolean {
+        fun u(i: Int) = b[i].toInt() and 0xFF
+        return when (b.size) {
+            4 ->
+                u(0) == 0 || u(0) == 10 || u(0) == 127 || u(0) >= 224 ||
+                    (u(0) == 100 && u(1) in 64..127) ||
+                    (u(0) == 169 && u(1) == 254) ||
+                    (u(0) == 172 && u(1) in 16..31) ||
+                    (u(0) == 192 && u(1) == 168) ||
+                    (u(0) == 192 && u(1) == 0 && u(2) == 0) ||
+                    (u(0) == 198 && u(1) in 18..19)
+            16 -> {
+                val firstTenZero = (0 until 10).all { u(it) == 0 }
+                when {
+                    // :: and ::1, and the IPv4-compatible / IPv4-mapped forms
+                    (0 until 12).all { u(it) == 0 } && (u(12) or u(13) or u(14) or u(15)) <= 1 -> true
+                    (0 until 12).all { u(it) == 0 } -> isLocalBytes(b.copyOfRange(12, 16))
+                    firstTenZero && u(10) == 0xFF && u(11) == 0xFF -> isLocalBytes(b.copyOfRange(12, 16))
+                    // 64:ff9b::/96 (NAT64) carries an IPv4 address
+                    u(0) == 0x00 && u(1) == 0x64 && u(2) == 0xFF && u(3) == 0x9B &&
+                        (4 until 12).all { u(it) == 0 } -> isLocalBytes(b.copyOfRange(12, 16))
+                    (u(0) and 0xFE) == 0xFC -> true // fc00::/7 unique local
+                    u(0) == 0xFE && (u(1) and 0xC0) != 0 -> true // fe80::/10 and fec0::/10
+                    u(0) == 0xFF -> true // multicast
+                    else -> false
+                }
+            }
+            else -> true
+        }
     }
 
     fun isSide(url: String): Boolean = url.lowercase().let { u -> sideWords.any { it in u } }

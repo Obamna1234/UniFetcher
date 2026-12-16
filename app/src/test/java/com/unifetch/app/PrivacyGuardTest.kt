@@ -96,4 +96,54 @@ class PrivacyGuardTest {
             src.contains("onDownload(initialDownloadType)"),
         )
     }
+
+    private fun workflows(): List<File> {
+        val dir = File(appDir.parentFile, ".github/workflows")
+        return dir.listFiles { f -> f.extension == "yml" }.orEmpty().toList()
+    }
+
+    @Test
+    fun theRetiredSigningKeyIsNeverReadByTheBuilds() {
+        // The key exposed on 1 Nov 2026 was deleted. No workflow or script may read it again.
+        val files = workflows() + File(appDir.parentFile, ".github/scripts").listFiles().orEmpty()
+        val offenders =
+            files.filter { f ->
+                val t = f.readText()
+                Regex("""secrets\.UNIFETCH_(KEYSTORE|KEY_)""").containsMatchIn(t) ||
+                    "ROTATE_FROM_OLD_KEY" in t
+            }
+        assertTrue("Old signing key still referenced: ${offenders.map { it.name }}", offenders.isEmpty())
+    }
+
+    @Test
+    fun workflowsThatGetSigningSecretsPinEveryActionToACommit() {
+        val pinned = Regex("""uses:\s+\S+@[0-9a-f]{40}\b""")
+        val problems =
+            workflows()
+                .filter { it.name in setOf("release.yml", "smoke-test.yml") }
+                .flatMap { f ->
+                    f.readLines()
+                        .filter { it.trim().removePrefix("- ").trim().startsWith("uses:") }
+                        .filterNot { pinned.containsMatchIn(it) }
+                        .map { "${f.name}: ${it.trim()}" }
+                }
+        assertTrue("Pin these actions to a full commit id: $problems", problems.isEmpty())
+    }
+
+    @Test
+    fun signingDetailsAreBlankedBeforeLaterStepsRun() {
+        for (name in listOf("release.yml", "smoke-test.yml")) {
+            val t = File(appDir.parentFile, ".github/workflows/$name").readText()
+            val step = t.substringAfter("name: Remove signing key")
+            assertTrue("$name must blank the password variables", "UNIFETCH_KEYSTORE_PASSWORD=" in step)
+        }
+    }
+
+    @Test
+    fun noWorkflowRunsPullRequestCodeWithSecrets() {
+        for (f in workflows()) {
+            assertFalse("${f.name} uses pull_request_target", "pull_request_target" in f.readText())
+            assertFalse("${f.name} uses secrets: inherit", Regex("""secrets:\s*inherit""").containsMatchIn(f.readText()))
+        }
+    }
 }

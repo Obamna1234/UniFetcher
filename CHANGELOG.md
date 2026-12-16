@@ -24,6 +24,13 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
   reinstall doesn't wipe your setup. It never includes cookies, site sessions, the app-lock code, folders,
   download history or the proxy address. Importing shows how many settings will change and skips anything
   unknown or invalid.
+- **Preview is stricter.** Every request the preview makes (also the page's playlist parts) is checked
+  first: never to this phone or the home network, including odd ways of writing those addresses and
+  names that point there. With "Pause downloads when no VPN is active" on and the VPN off, the preview
+  now waits too, and starts by itself when the VPN is back.
+- **Safer builds.** The retired signing key can no longer be used by any build (its code path is gone),
+  signing details are blanked right after the build step, and the release and test builds only use
+  actions pinned to an exact version. Video player library updated (media3 1.8.1).
 - **Privacy hardening (from the release review).** Preview never passes sign-in headers (cookie,
   authorization) to the video player; the activity log now also removes whole cookie headers, bearer
   tokens, JSON-style secrets and SD-card paths; crash reports aren't saved in Incognito; the copied
