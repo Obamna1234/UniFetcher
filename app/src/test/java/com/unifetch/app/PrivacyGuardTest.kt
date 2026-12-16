@@ -97,15 +97,24 @@ class PrivacyGuardTest {
         )
     }
 
+    // The repository root (appDir can end in "/." so it is made canonical first).
+    private val repoRoot: File
+        get() = appDir.canonicalFile.parentFile
+
     private fun workflows(): List<File> {
-        val dir = File(appDir.parentFile, ".github/workflows")
-        return dir.listFiles { f -> f.extension == "yml" }.orEmpty().toList()
+        val files =
+            File(repoRoot, ".github/workflows").listFiles { f -> f.extension == "yml" }.orEmpty().toList()
+        // A test that finds nothing would pass without checking anything.
+        assertTrue("No workflow files found under $repoRoot", files.size >= 5)
+        return files
     }
 
     @Test
     fun theRetiredSigningKeyIsNeverReadByTheBuilds() {
         // The key exposed on 1 Nov 2026 was deleted. No workflow or script may read it again.
-        val files = workflows() + File(appDir.parentFile, ".github/scripts").listFiles().orEmpty()
+        val scripts = File(repoRoot, ".github/scripts").listFiles().orEmpty().toList()
+        assertTrue("No scripts found under $repoRoot", scripts.isNotEmpty())
+        val files = workflows() + scripts
         val offenders =
             files.filter { f ->
                 val t = f.readText()
@@ -133,7 +142,7 @@ class PrivacyGuardTest {
     @Test
     fun signingDetailsAreBlankedBeforeLaterStepsRun() {
         for (name in listOf("release.yml", "smoke-test.yml")) {
-            val t = File(appDir.parentFile, ".github/workflows/$name").readText()
+            val t = File(repoRoot, ".github/workflows/$name").readText()
             val step = t.substringAfter("name: Remove signing key")
             assertTrue("$name must blank the password variables", "UNIFETCH_KEYSTORE_PASSWORD=" in step)
         }
