@@ -24,6 +24,8 @@ object ActivityLogFormat {
     const val CRASH_SEPARATOR = "\n==========\n"
 
     private val link = Regex("""\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s'"<>)\]]+""")
+    // A link written without "https://", such as "instagram.com/reel/AbC/": the part after the site goes.
+    private val bareLink = Regex("""(?i)\b(?:[a-z0-9-]+\.)+[a-z]{2,}/[^\s'"<>)\]]*""")
     // A whole cookie header: "Cookie: a=1; b=2" has several values, all removed.
     private val cookieHeader = Regex("""(?i)\b(cookie|set-cookie)\b["']?\s*[:=][^\n"']*""")
     // name: value / name=value / "name":"value" / Authorization: Bearer abc
@@ -56,6 +58,7 @@ object ActivityLogFormat {
     fun redact(text: String): String =
         text
             .replace(link) { "[link to ${siteOf(it.value)}]" }
+            .replace(bareLink) { "[link to ${siteOf("https://" + it.value)}]" }
             .replace(videoId) { "${it.groupValues[1]}:" }
             .replace(cookieHeader) { "${it.groupValues[1]}=[removed]" }
             .replace(secretPair) { "${it.groupValues[1]}=[removed]" }

@@ -114,4 +114,15 @@ class ActivityLogFormatTest {
         assertFalse(a, "1A2B" in a || "Movies" in a)
         assertTrue(a, "[file path]" in a)
     }
+
+    @Test
+    fun linksWithoutHttpsAreCutDownToTheSite() {
+        val a = ActivityLogFormat.redact("opening www.instagram.com/reel/AbC123/?igsh=xyz now")
+        assertFalse(a, "AbC123" in a || "igsh" in a)
+        assertTrue(a, "[link to instagram.com]" in a)
+        val b = ActivityLogFormat.redact("fb.watch/abcDEF123/ failed")
+        assertFalse(b, "abcDEF123" in b)
+        // A site name alone is fine, and ordinary words stay.
+        assertEquals("opened facebook.com fine", ActivityLogFormat.redact("opened facebook.com fine"))
+    }
 }

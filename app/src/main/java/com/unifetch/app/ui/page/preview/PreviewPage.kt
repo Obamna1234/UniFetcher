@@ -7,6 +7,11 @@ import com.unifetch.app.util.StreamPicker
 import com.unifetch.app.util.VpnGuard
 import java.io.IOException
 import java.net.InetAddress
+import java.net.UnknownHostException
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import okhttp3.Dns
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -375,8 +380,7 @@ private fun sourceOf(stream: PreviewPlan.Stream): MediaSource {
     val userAgent = stream.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
     val otherHeaders = stream.headers.filterKeys { !it.equals("User-Agent", true) }
     val http =
-        DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(false)
+        OkHttpDataSource.Factory(guardedClient)
             .setDefaultRequestProperties(otherHeaders)
             .also { if (userAgent != null) it.setUserAgent(userAgent) }
     // Every request (the page's playlist parts too) is checked first: never to this phone or the
@@ -388,6 +392,41 @@ private fun sourceOf(stream: PreviewPlan.Stream): MediaSource {
         PreviewPlan.Kind.PROGRESSIVE ->
             ProgressiveMediaSource.Factory(dataSource).createMediaSource(item)
     }
+}
+
+/**
+ * The preview's own web client. It refuses to talk to this phone or the home network on every hop:
+ * names are checked when they are looked up, and every connection (also after a redirect) is checked
+ * before a request is sent. A redirect may not change from https to http.
+ */
+private val guardedClient: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .followSslRedirects(false)
+        .dns(
+            object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> =
+                    Dns.SYSTEM.lookup(hostname).also { found ->
+                        if (found.any { StreamPicker.isLocalAddress(it) }) {
+                            throw UnknownHostException("Blocked: the name points to a local address")
+                        }
+                    }
+            }
+        )
+        .addNetworkInterceptor(
+            Interceptor { chain ->
+            val request = chain.request()
+            val peer = chain.connection()?.route()?.socketAddress?.address
+            if (
+                request.url.scheme != "https" ||
+                    StreamPicker.isLocalAddress(request.url.toString()) ||
+                    (peer != null && StreamPicker.isLocalAddress(peer))
+            ) {
+                throw IOException("Blocked: local address")
+            }
+            chain.proceed(request)
+            }
+        )
+        .build()
 }
 
 private val publicOnly =
