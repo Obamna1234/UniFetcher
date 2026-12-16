@@ -22,6 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.PersistableBundle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -53,7 +57,20 @@ fun ActivityLogPage(onBack: () -> Unit) {
     var crashes by remember { mutableStateOf(ActivityLog.crashText()) }
 
     fun copy(text: String) {
-        clipboard.setText(AnnotatedString(text))
+        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (manager != null) {
+            val clip = ClipData.newPlainText("UniFetcher log", text)
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Keeps the text out of the clipboard preview bubble on Android 13 and later.
+                clip.description.extras =
+                    PersistableBundle().apply {
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    }
+            }
+            manager.setPrimaryClip(clip)
+        } else {
+            clipboard.setText(AnnotatedString(text))
+        }
         context.makeToast(R.string.activity_log_copied)
     }
 

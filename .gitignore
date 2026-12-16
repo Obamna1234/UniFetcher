@@ -39,3 +39,7 @@ output-metadata.json
 .vscode/
 .DS_Store
 Thumbs.db
+
+# ---- Signing material must never be committed ----
+*.p12
+*.b64

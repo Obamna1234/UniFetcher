@@ -24,14 +24,18 @@ object ActivityLogFormat {
     const val CRASH_SEPARATOR = "\n==========\n"
 
     private val link = Regex("""\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s'"<>)\]]+""")
+    // A whole cookie header: "Cookie: a=1; b=2" has several values, all removed.
+    private val cookieHeader = Regex("""(?i)\b(cookie|set-cookie)\b["']?\s*[:=][^\n"']*""")
+    // name: value / name=value / "name":"value" / Authorization: Bearer abc
     private val secretPair =
         Regex(
-            """(?i)\b(cookie|set-cookie|authorization|token|session(?:id)?|sid|csrf\w*|password|passwd|secret|key|signature|sig)\b\s*[:=]\s*[^\s;,&'"]+"""
+            """(?i)\b(authorization|token|session(?:id)?|sid|csrf\w*|password|passwd|secret|key|signature|sig)\b["']?\s*[:=]\s*(?:(?:bearer|basic)\s+)?["']?[^\s;,&'"]+"""
         )
     // Long mixed letter-and-digit strings (tokens, ids). Plain long words such as error names stay.
     private val longToken =
         Regex("""\b(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{32,}\b""")
-    private val userPath = Regex("""/(?:storage/emulated/\d+|sdcard|data/user/\d+|data/data)/[^\s:'"]*""")
+    private val userPath =
+        Regex("""/(?:storage/[^\s/:'"]+|sdcard|data/user/\d+|data/data)/[^\s:'"]*""")
 
     /** The site a link points to ("www." removed), or "unknown site". Never the rest of the link. */
     fun siteOf(url: String?): String {
@@ -53,6 +57,7 @@ object ActivityLogFormat {
         text
             .replace(link) { "[link to ${siteOf(it.value)}]" }
             .replace(videoId) { "${it.groupValues[1]}:" }
+            .replace(cookieHeader) { "${it.groupValues[1]}=[removed]" }
             .replace(secretPair) { "${it.groupValues[1]}=[removed]" }
             .replace(userPath, "[file path]")
             .replace(longToken, "[removed]")
@@ -172,7 +177,8 @@ object ActivityLog {
      */
     fun saveCrash(report: String) {
         runCatching {
-            if (!ACTIVITY_LOG.getBoolean()) return
+            // Same rule as the activity log: nothing is recorded in Incognito or when it is off.
+            if (!recording()) return
             val file = crashFile ?: return
             file.parentFile?.mkdirs()
             val existing = if (file.exists()) file.readText() else ""

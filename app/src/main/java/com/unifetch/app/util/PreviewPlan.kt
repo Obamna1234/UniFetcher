@@ -55,7 +55,12 @@ object PreviewPlan {
     }
 
     /** Headers that must not be passed to the player (it sets these itself, or they'd be unsafe). */
-    private val skippedHeaders = setOf("accept-encoding", "host", "content-length", "connection")
+    private val skippedHeaders = setOf(
+            "accept-encoding", "host", "content-length", "connection",
+            // Sign-in details are never forwarded: with HLS the player may ask other hosts for the
+            // playlist parts, and they must not receive the person's cookies.
+            "cookie", "authorization", "proxy-authorization",
+        )
 
     private val headerName = Regex("^[A-Za-z0-9-]+$")
 

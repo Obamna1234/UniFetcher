@@ -24,6 +24,10 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
   reinstall doesn't wipe your setup. It never includes cookies, site sessions, the app-lock code, folders,
   download history or the proxy address. Importing shows how many settings will change and skips anything
   unknown or invalid.
+- **Privacy hardening (from the release review).** Preview never passes sign-in headers (cookie,
+  authorization) to the video player; the activity log now also removes whole cookie headers, bearer
+  tokens, JSON-style secrets and SD-card paths; crash reports aren't saved in Incognito; the copied
+  log is marked "sensitive" so Android 13+ doesn't show it in the clipboard preview.
 - **Saved links: tick as many as you like.** The Saved links list now has tick boxes and a **Select all**
   box (with "3 of 10 selected"), so you no longer pick one at a time. **Remove selected** deletes the
   ticked ones after a confirmation; swiping a link away still works. Ticking one link opens the usual

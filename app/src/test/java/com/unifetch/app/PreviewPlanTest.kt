@@ -177,4 +177,19 @@ class PreviewPlanTest {
         val i = info(both(360), videoOnly(1080), audioOnly(128.0), both(720))
         assertEquals(listOf(1080, 720, 360), PreviewPlan.heights(i))
     }
+
+    @Test
+    fun signInHeadersAreNeverForwardedToThePlayer() {
+        val clean =
+            PreviewPlan.cleanHeaders(
+                mapOf(
+                    "Cookie" to "a=1",
+                    "Authorization" to "Bearer x",
+                    "Proxy-Authorization" to "Basic y",
+                    "User-Agent" to "UA",
+                    "Referer" to "https://example.com/",
+                )
+            )
+        assertEquals(setOf("User-Agent", "Referer"), clean.keys)
+    }
 }

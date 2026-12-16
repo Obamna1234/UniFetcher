@@ -91,4 +91,27 @@ class ActivityLogFormatTest {
         assertTrue(entry.length < ActivityLogFormat.MAX_CRASH_LENGTH + 100)
         assertTrue(entry.endsWith("(shortened)"))
     }
+
+    @Test
+    fun wholeCookieHeadersAndBearerTokensAreRemoved() {
+        val a = ActivityLogFormat.redact("Cookie: sessionid=abc; csrftoken=def; ds_user=me")
+        assertFalse(a, "abc" in a || "def" in a || "ds_user" in a)
+        val b = ActivityLogFormat.redact("Authorization: Bearer abc123")
+        assertFalse(b, "abc123" in b)
+        val c = ActivityLogFormat.redact("Authorization: Basic dXNlcjpwYXNz")
+        assertFalse(c, "dXNlcjpwYXNz" in c)
+    }
+
+    @Test
+    fun jsonStyleSecretsAreRemoved() {
+        val a = ActivityLogFormat.redact("""{"token":"abc","password": "hunter2"}""")
+        assertFalse(a, "abc" in a || "hunter2" in a)
+    }
+
+    @Test
+    fun sdCardPathsAreRemoved() {
+        val a = ActivityLogFormat.redact("Cannot write /storage/1A2B-3C4D/Movies/secret name.mp4 now")
+        assertFalse(a, "1A2B" in a || "Movies" in a)
+        assertTrue(a, "[file path]" in a)
+    }
 }
