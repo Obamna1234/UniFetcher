@@ -23,7 +23,7 @@ object ActivityLogFormat {
     const val MAX_CRASH_LENGTH = 12_000
     const val CRASH_SEPARATOR = "\n==========\n"
 
-    private val link = Regex("""\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s'"<>)\]]+""")
+    private val link = Regex("""\b[a-zA-Z][a-zA-Z0-9+.-]{0,31}://[^\s'"<>)\]]+""")
     // A link written without "https://", such as "instagram.com/reel/AbC/": the part after the site goes.
     private val bareLink = Regex("""(?i)\b(?:[a-z0-9-]{1,63}\.){1,6}[a-z]{2,24}/[^\s'"<>)\]]*""")
     // A whole cookie header: "Cookie: a=1; b=2" has several values, all removed.
@@ -35,7 +35,7 @@ object ActivityLogFormat {
         )
     // Long mixed letter-and-digit strings (tokens, ids). Plain long words such as error names stay.
     private val longToken =
-        Regex("""\b(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{32,}\b""")
+        Regex("""\b(?=[A-Za-z0-9_\-]{0,200}\d)(?=[A-Za-z0-9_\-]{0,200}[A-Za-z])[A-Za-z0-9_\-]{32,}\b""")
     private val userPath =
         Regex("""/(?:storage/[^\s/:'"]+|sdcard|data/user/\d+|data/data)/[^\s:'"]*""")
 
@@ -52,7 +52,7 @@ object ActivityLogFormat {
     }
 
     // yt-dlp errors name the video: "[Instagram] AbC123: message". The id is as good as the link.
-    private val videoId = Regex("""(\[[A-Za-z][\w:.+-]*])\s+[^\s:]+:""")
+    private val videoId = Regex("""(\[[A-Za-z][\w:.+-]{0,40}])\s+[^\s:]{1,200}:""")
 
     /** Removes links (keeping only the site), video ids, cookies, tokens and file paths. */
     /** Longest text cleaned in one go; anything longer is cut first, so a huge line can't make it slow. */

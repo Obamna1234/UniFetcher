@@ -138,11 +138,22 @@ class ActivityLogFormatTest {
 
     @Test
     fun hugeTextIsCleanedQuickly() {
-        val text = "ab.".repeat(20_000) + "tail"
+        val texts =
+            listOf(
+                "ab.".repeat(20_000) + "tail",
+                "a1".repeat(20_000),
+                "a".repeat(40_000),
+                "[x".repeat(20_000),
+                "Cookie: ".repeat(5_000),
+                "x://".repeat(8_000),
+                "token=".repeat(8_000),
+            )
         val start = System.nanoTime()
-        ActivityLogFormat.redact(text)
-        ActivityLogFormat.crashEntry("now", text)
+        for (text in texts) {
+            ActivityLogFormat.redact(text)
+            ActivityLogFormat.crashEntry("now", text)
+        }
         val ms = (System.nanoTime() - start) / 1_000_000
-        assertTrue("took $ms ms", ms < 3_000)
+        assertTrue("took $ms ms", ms < 5_000)
     }
 }
