@@ -4,6 +4,8 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
 
 ## Unreleased
 
+## v0.1.11-beta.1 - 2026-12-16
+
 - **Preview before download.** A new **Preview** button on the download screen plays the video straight from
   the site without saving anything (no cache, no history). Low / Medium / Best quality, and a **Download**
   button in the player. The app lock and "hide from recents" apply to the player too. Works without an
