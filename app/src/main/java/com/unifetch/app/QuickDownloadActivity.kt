@@ -31,6 +31,7 @@ import com.unifetch.app.ui.page.downloadv2.configure.PlaylistSelectionPage
 import com.unifetch.app.ui.theme.SealTheme
 import com.unifetch.app.util.DownloadUtil
 import com.unifetch.app.util.PreferenceUtil
+import com.unifetch.app.util.isWebLink
 import com.unifetch.app.util.matchAllUrlsFromSharedText
 import com.unifetch.app.util.setLanguage
 import kotlinx.coroutines.launch
@@ -50,7 +51,7 @@ class QuickDownloadActivity : ComponentActivity() {
 
         return when (intent.action) {
             Intent.ACTION_VIEW -> {
-                intent.dataString?.let { listOf(it) }
+                intent.dataString?.takeIf(::isWebLink)?.let { listOf(it) }
             }
 
             Intent.ACTION_SEND -> {

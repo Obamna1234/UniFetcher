@@ -14,6 +14,24 @@ $ProgressPreference = "SilentlyContinue"
 # yt-dlp: newest stable release at build time (the app then follows your chosen channel by itself).
 # deno: keep in step with DenoBundledVersion in the Shared project.
 $DenoVersion = "2.8.0"
+# SHA-256 of Deno's two Windows zips for that version. Update them together with the version.
+$DenoSha256 = @{
+    "x64"   = "9B98D1F456878C8AC5CAA55779A04F2F1F91F8E942D6EF3F887681698F634ADF"
+    "arm64" = "B5CD6E83911A3B40F90A89900EB41C8C1FFBB72B1607172D4C5D35D9EA7B4649"
+}
+
+# Stops the build if a downloaded file is not the one its checksum names.
+function Assert-Sha256([string]$File, [string]$Expected) {
+    if (-not $Expected) { throw "No published checksum found for $File" }
+    $actual = (Get-FileHash -Algorithm SHA256 -Path $File).Hash
+    if ($actual -ne $Expected) { throw "Checksum mismatch for ${File}: got $actual, expected $Expected" }
+    Write-Host "Checksum OK: $File"
+}
+# Reads the hash for one file from a "<hash>  <name>" list.
+function Get-ListedSha256([string]$List, [string]$Name) {
+    $line = Get-Content $List | Where-Object { ($_ -split '\s+', 2)[1] -in @($Name, "*$Name") } | Select-Object -First 1
+    if ($line) { return ($line -split '\s+', 2)[0] }
+}
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $tmp = Join-Path $env:RUNNER_TEMP "unifetcher-tools-$Arch"
@@ -24,12 +42,18 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $ytdlpAsset = if ($Arch -eq "arm64") { "yt-dlp_arm64.exe" } else { "yt-dlp.exe" }
 gh release download -R yt-dlp/yt-dlp -p $ytdlpAsset -D $tmp
 if ($LASTEXITCODE -ne 0) { throw "Could not download the latest $ytdlpAsset" }
+gh release download -R yt-dlp/yt-dlp -p "SHA2-256SUMS" -D $tmp
+if ($LASTEXITCODE -ne 0) { throw "Could not download yt-dlp's checksums" }
+Assert-Sha256 (Join-Path $tmp $ytdlpAsset) (Get-ListedSha256 (Join-Path $tmp "SHA2-256SUMS") $ytdlpAsset)
 Move-Item (Join-Path $tmp $ytdlpAsset) (Join-Path $OutDir "yt-dlp.exe") -Force
 
 # ffmpeg + ffprobe
 $ffName = if ($Arch -eq "arm64") { "ffmpeg-master-latest-winarm64-gpl" } else { "ffmpeg-master-latest-win64-gpl" }
 gh release download latest -R yt-dlp/FFmpeg-Builds -p "$ffName.zip" -D $tmp
 if ($LASTEXITCODE -ne 0) { throw "Could not download $ffName.zip from yt-dlp/FFmpeg-Builds" }
+gh release download latest -R yt-dlp/FFmpeg-Builds -p "checksums.sha256" -D $tmp
+if ($LASTEXITCODE -ne 0) { throw "Could not download the FFmpeg checksums" }
+Assert-Sha256 (Join-Path $tmp "$ffName.zip") (Get-ListedSha256 (Join-Path $tmp "checksums.sha256") "$ffName.zip")
 Expand-Archive -Force (Join-Path $tmp "$ffName.zip") (Join-Path $tmp "ffmpeg")
 $ffBin = Get-ChildItem -Recurse -Path (Join-Path $tmp "ffmpeg") -Filter "ffmpeg.exe" | Select-Object -First 1
 if (-not $ffBin) { throw "ffmpeg.exe not found in $ffName.zip" }
@@ -40,6 +64,7 @@ Copy-Item (Join-Path $ffBin.DirectoryName "ffprobe.exe") (Join-Path $OutDir "ffp
 $denoArch = if ($Arch -eq "arm64") { "aarch64" } else { "x86_64" }
 gh release download "v$DenoVersion" -R denoland/deno -p "deno-$denoArch-pc-windows-msvc.zip" -D $tmp
 if ($LASTEXITCODE -ne 0) { throw "Could not download deno $DenoVersion" }
+Assert-Sha256 (Join-Path $tmp "deno-$denoArch-pc-windows-msvc.zip") $DenoSha256[$Arch]
 Expand-Archive -Force (Join-Path $tmp "deno-$denoArch-pc-windows-msvc.zip") (Join-Path $tmp "deno")
 Copy-Item (Join-Path $tmp "deno\deno.exe") (Join-Path $OutDir "deno.exe") -Force
 

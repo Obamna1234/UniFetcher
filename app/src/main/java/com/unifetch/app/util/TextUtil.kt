@@ -124,6 +124,10 @@ fun getErrorReport(th: Throwable, url: String): String =
 fun matchUrlFromString(s: String, isMatchingMultiLink: Boolean = false): String =
     findURLsFromString(s, !isMatchingMultiLink).joinToString(separator = "\n")
 
+/** True only for http and https links. Another app can send any text as the link to open. */
+fun isWebLink(link: String): Boolean =
+    link.startsWith("http://", ignoreCase = true) || link.startsWith("https://", ignoreCase = true)
+
 fun findURLsFromString(input: String, firstMatchOnly: Boolean = false): List<String> {
     val result = mutableListOf<String>()
     val pattern = Pattern.compile(URL_REGEX_PATTERN)
