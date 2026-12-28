@@ -271,7 +271,6 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
             QueuePauseReason.DriveMissing => _translationService._("Download drive not connected ({0}). Downloads are paused and will carry on when the drive is plugged back in.", Path.GetPathRoot(options.SaveFolder) ?? options.SaveFolder),
             QueuePauseReason.VpnOff => _translationService._("The VPN isn't connected. Downloads are paused and will carry on when it reconnects (Settings → Downloader → Pause downloads when the VPN isn't connected)."),
             QueuePauseReason.TempMissing => _translationService._("The temporary files folder isn't available ({0}). Downloads are paused and will carry on when its drive is back. You can change it in Settings → Downloads.", _configurationService.TempFolder),
-            QueuePauseReason.NoVpn => _translationService._("Paused: VPN is off. Downloads carry on by themselves when your VPN is back on. You can change this in Settings → Downloader."),
             _ => _translationService._("The download drive is full ({0}). Downloads are paused; free up some space and they will carry on.", Path.GetPathRoot(options.SaveFolder) ?? options.SaveFolder)
         };
         _logger.LogWarning($"Queue paused: {reason}");
