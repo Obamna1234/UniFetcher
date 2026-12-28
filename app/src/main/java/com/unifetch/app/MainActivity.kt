@@ -16,6 +16,7 @@ import com.unifetch.app.ui.page.lock.AppLockGate
 import com.unifetch.app.ui.page.downloadv2.configure.DownloadDialogViewModel
 import com.unifetch.app.ui.theme.SealTheme
 import com.unifetch.app.util.PreferenceUtil
+import com.unifetch.app.util.isWebLink
 import com.unifetch.app.util.matchAllUrlsFromSharedText
 import com.unifetch.app.util.setLanguage
 import kotlinx.coroutines.runBlocking
@@ -78,7 +79,7 @@ class MainActivity : AppCompatActivity() {
 
         return when (intent.action) {
             Intent.ACTION_VIEW -> {
-                listOfNotNull(intent.dataString)
+                listOfNotNull(intent.dataString?.takeIf(::isWebLink))
             }
 
             Intent.ACTION_SEND -> {
