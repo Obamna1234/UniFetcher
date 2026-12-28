@@ -160,12 +160,18 @@
                             </community:SettingsCard>
 
                             <community:SettingsCard x:Name="RowTempFolder">
+                                <community:SettingsCard.Resources>
+                                    <!-- Put the folder and buttons under the text when the window is narrow, instead of squeezing the text -->
+                                    <x:Double x:Key="SettingsCardWrapThreshold">1000</x:Double>
+                                    <x:Double x:Key="SettingsCardWrapNoIconThreshold">900</x:Double>
+                                </community:SettingsCard.Resources>
+
                                 <community:SettingsCard.HeaderIcon>
                                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8B7;"/>
                                 </community:SettingsCard.HeaderIcon>
 
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock x:Name="LblTempFolder" VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="LblTempFolder" VerticalAlignment="Center" MaxWidth="280" TextTrimming="CharacterEllipsis"/>
                                     <Button x:Name="BtnChooseTempFolder" Click="ChooseTempFolder"/>
                                     <Button x:Name="BtnResetTempFolder" Click="ResetTempFolder"/>
                                 </StackPanel>
@@ -349,6 +355,30 @@
                                SpinButtonPlacementMode="Inline" ValueChanged="Num_ValueChanged"/>
                             </community:SettingsCard>
 
+                            <!-- UniFetcher: VPN (spec v5 F) -->
+                            <community:SettingsCard x:Name="RowPauseWithoutVpn">
+                                <community:SettingsCard.HeaderIcon>
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE72E;"/>
+                                </community:SettingsCard.HeaderIcon>
+
+                                <ToggleSwitch x:Name="TglPauseWithoutVpn" Toggled="Tgl_Toggled"/>
+                            </community:SettingsCard>
+
+                            <community:SettingsCard x:Name="RowTestVpn">
+                                <community:SettingsCard.Resources>
+                                    <x:Double x:Key="SettingsCardWrapThreshold">900</x:Double>
+                                </community:SettingsCard.Resources>
+
+                                <community:SettingsCard.HeaderIcon>
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE774;"/>
+                                </community:SettingsCard.HeaderIcon>
+
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ProgressRing x:Name="RingTestVpn" Width="20" Height="20" IsActive="False"/>
+                                    <Button x:Name="BtnTestVpn" Click="TestVpn"/>
+                                </StackPanel>
+                            </community:SettingsCard>
+
                             <community:SettingsCard x:Name="RowProxyUrl">
                                 <community:SettingsCard.HeaderIcon>
                                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE71B;"/>
@@ -440,25 +470,6 @@
                                 </community:SettingsCard.HeaderIcon>
 
                                 <ToggleSwitch x:Name="TglVideoFinder" Toggled="Tgl_Toggled"/>
-                            </community:SettingsCard>
-
-                            <!-- UniFetcher (spec 4h): VPN status, test and pausing -->
-                            <TextBlock x:Name="LblVpn" Margin="0,12,0,0" Style="{StaticResource NavigationViewItemHeaderTextStyle}"/>
-
-                            <community:SettingsCard x:Name="RowVpnStatus">
-                                <community:SettingsCard.HeaderIcon>
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE705;"/>
-                                </community:SettingsCard.HeaderIcon>
-
-                                <Button x:Name="BtnTestVpn" Click="TestVpn"/>
-                            </community:SettingsCard>
-
-                            <community:SettingsCard x:Name="RowPauseWithoutVpn">
-                                <community:SettingsCard.HeaderIcon>
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE769;"/>
-                                </community:SettingsCard.HeaderIcon>
-
-                                <ToggleSwitch x:Name="TglPauseWithoutVpn" Toggled="Tgl_Toggled"/>
                             </community:SettingsCard>
 
                             <TextBlock x:Name="LblAria" Visibility="Collapsed" Margin="0,12,0,0" Style="{StaticResource NavigationViewItemHeaderTextStyle}"/>

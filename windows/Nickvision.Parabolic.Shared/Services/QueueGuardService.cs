@@ -24,8 +24,8 @@ public enum QueuePauseReason
     DriveFull,
     /// <summary>The temporary files folder you chose isn't available (drive unplugged).</summary>
     TempMissing,
-    /// <summary>"Pause downloads when no VPN is active" is on and the VPN is off (spec 4h).</summary>
-    NoVpn
+    /// <summary>"Pause downloads when the VPN isn't connected" is on and the VPN is off.</summary>
+    VpnOff
 }
 
 /// <summary>Why a download failed, as far as the queue is concerned.</summary>
@@ -84,6 +84,7 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
     private Timer? _monitor;
     private DownloadOptions? _blockedOptions;
     private string _probeHost;
+    private readonly IVpnService _vpn;
 
     public event EventHandler? Resumed;
 
@@ -127,13 +128,13 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
 
     public bool CanStart(DownloadOptions options)
     {
-        if (PauseReason == QueuePauseReason.NoInternet)
+        if (PauseReason is QueuePauseReason.NoInternet or QueuePauseReason.VpnOff)
         {
             return false;
         }
-        if (!_vpn.CanDownload)
+        if (_vpn.ShouldPauseDownloads)
         {
-            Pause(QueuePauseReason.NoVpn, options);
+            Pause(QueuePauseReason.VpnOff, options);
             return false;
         }
         // Find the drive: same letter with the same serial, or the drive with that serial under a new letter
@@ -269,6 +270,7 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
         {
             QueuePauseReason.NoInternet => _translationService._("No internet connection. Downloads are paused and will carry on by themselves when the connection is back."),
             QueuePauseReason.DriveMissing => _translationService._("Download drive not connected ({0}). Downloads are paused and will carry on when the drive is plugged back in.", Path.GetPathRoot(options.SaveFolder) ?? options.SaveFolder),
+            QueuePauseReason.VpnOff => _translationService._("The VPN isn't connected. Downloads are paused and will carry on when it reconnects (Settings → Downloader → Pause downloads when the VPN isn't connected)."),
             QueuePauseReason.TempMissing => _translationService._("The temporary files folder isn't available ({0}). Downloads are paused and will carry on when its drive is back. You can change it in Settings → Downloads.", _configurationService.TempFolder),
             QueuePauseReason.NoVpn => _translationService._("Paused: VPN is off. Downloads carry on by themselves when your VPN is back on. You can change this in Settings → Downloader."),
             _ => _translationService._("The download drive is full ({0}). Downloads are paused; free up some space and they will carry on.", Path.GetPathRoot(options.SaveFolder) ?? options.SaveFolder)
@@ -296,7 +298,7 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
             QueuePauseReason.DriveMissing => DriveIsBack(blocked),
             QueuePauseReason.DriveFull => FreeSpace(blocked.SaveFolder) is long free && free >= Math.Max(MinimumFreeBytes, 50L * 1024 * 1024) && (TempFree() is not long tempFree || tempFree >= MinimumFreeBytes),
             QueuePauseReason.TempMissing => TempOk(),
-            QueuePauseReason.NoVpn => _vpn.CanDownload,
+            QueuePauseReason.VpnOff => !_vpn.ShouldPauseDownloads,
             _ => true
         };
         if (!ok)
@@ -318,7 +320,7 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
         _notificationService.Send(new AppNotification(reason switch
         {
             QueuePauseReason.NoInternet => _translationService._("Connection is back. Downloads have resumed."),
-            QueuePauseReason.NoVpn => _translationService._("VPN is back on. Downloads have resumed."),
+            QueuePauseReason.VpnOff => _translationService._("The VPN is connected. Downloads have resumed."),
             _ => _translationService._("Download drive is ready. Downloads have resumed.")
         }, NotificationSeverity.Success));
         Resumed?.Invoke(this, EventArgs.Empty);

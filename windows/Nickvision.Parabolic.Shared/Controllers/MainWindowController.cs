@@ -31,6 +31,7 @@ public class MainWindowController
     private readonly IRecoveryService _recoveryService;
     private readonly ITranslationService _translationService;
     private readonly IUpdaterService _updaterService;
+    private readonly IVpnService _vpnService;
     private readonly IToolUpdateService _toolUpdateService;
     private readonly ISiteSessionService _sessions;
     private readonly IActionNeededService _actionNeeded;
@@ -49,7 +50,7 @@ public class MainWindowController
     private AppVersion _latestYtdlpVersion;
     private AppVersion _latestDenoVersion;
 
-    public MainWindowController(ILogger<MainWindowController> logger, AppInfo appInfo, IArgumentsService argumentsService, IConfigurationService configurationService, IDatabaseService databaseService, IDenoExecutableService denoExecutableService, IDownloadService downloadService, INotificationService notificationService, IPowerService powerService, IRecoveryService recoveryService, ITranslationService translationService, IUpdaterService updaterService, IToolUpdateService toolUpdateService, ISiteSessionService sessions, IInboxService inboxService, IBulkImportService bulkImportService, IActionNeededService actionNeeded, IYtdlpExecutableService ytdlpExecutableService)
+    public MainWindowController(ILogger<MainWindowController> logger, AppInfo appInfo, IArgumentsService argumentsService, IConfigurationService configurationService, IDatabaseService databaseService, IDenoExecutableService denoExecutableService, IDownloadService downloadService, INotificationService notificationService, IPowerService powerService, IRecoveryService recoveryService, ITranslationService translationService, IUpdaterService updaterService, IToolUpdateService toolUpdateService, ISiteSessionService sessions, IInboxService inboxService, IBulkImportService bulkImportService, IActionNeededService actionNeeded, IYtdlpExecutableService ytdlpExecutableService, IVpnService vpnService)
     {
         _logger = logger;
         _appInfo = appInfo;
@@ -87,6 +88,8 @@ public class MainWindowController
         bulkImportService.JobFinished += (_, _) => Notify(_translationService._("Bulk Import finished"), _translationService._("Open UniFetcher to see the report."));
         _toolUpdateService.UpdateFound += ToolUpdateService_UpdateFound;
         _ytdlpExecutableService = ytdlpExecutableService;
+        _vpnService = vpnService;
+        _vpnService.Changed += (_, _) => VpnChanged?.Invoke(this, EventArgs.Empty);
         _latestAppVersion = appInfo.Version!;
         _latestYtdlpVersion = _ytdlpExecutableService.BundledVersion;
         _latestDenoVersion = _denoExecutableService.BundledVersion;
@@ -613,4 +616,21 @@ public class MainWindowController
         }
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
     }
+
+    /// <summary>The VPN indicator changed (raised on a background thread).</summary>
+    public event EventHandler? VpnChanged;
+
+    /// <summary>Text for the VPN indicator in the title bar, e.g. "VPN: Connected".</summary>
+    public string VpnLabel => _vpnService.State switch
+    {
+        VpnState.Connected => _translationService._("VPN: Connected"),
+        VpnState.Off => _translationService._("VPN: Off"),
+        _ => _translationService._("VPN: checking…")
+    };
+
+    public bool VpnConnected => _vpnService.State == VpnState.Connected;
+
+    public string VpnDetails => _vpnService.Source == "PIA"
+        ? _translationService._("Status from Private Internet Access (piactl).")
+        : _translationService._("PIA wasn't found, so this shows whether any VPN connection is active on this computer.");
 }

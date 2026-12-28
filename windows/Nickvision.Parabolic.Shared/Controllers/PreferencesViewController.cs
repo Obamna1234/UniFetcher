@@ -527,6 +527,33 @@ public class PreferencesViewController
     public async Task<bool> OpenProfileAsync() => await _profile.OpenWindowAsync();
 
     // ---- UniFetcher: organising and privacy ----
+    /// <summary>Settings → Downloader: pause downloads while the VPN isn't connected (off by default).</summary>
+    public bool PauseWithoutVpn
+    {
+        get => _configurationService.PauseWithoutVpn;
+        set => _configurationService.PauseWithoutVpn = value;
+    }
+
+    /// <summary>Settings → Downloader → Test VPN, as one plain sentence.</summary>
+    public async Task<string> TestVpnAsync()
+    {
+        var r = await _vpn.TestAsync();
+        if (!r.Ok)
+        {
+            return _translationService._(r.Error);
+        }
+        var seen = string.IsNullOrEmpty(r.SeenCountry) ? r.SeenIp : $"{r.SeenIp} ({r.SeenCountry})";
+        var pia = string.IsNullOrEmpty(r.PiaIp) ? string.Empty : "\n" + _translationService._("PIA's VPN address: {0}", r.PiaIp);
+        var verdict = r.ThroughVpn switch
+        {
+            true => _translationService._("Downloads are going through the VPN."),
+            false when !string.IsNullOrEmpty(r.PiaIp) => _translationService._("Downloads are NOT going through the VPN. Check PIA's split tunnel settings."),
+            false => _translationService._("No VPN is connected, so downloads use your normal internet connection."),
+            _ => _translationService._("A VPN is connected. If the address above is your VPN's, downloads go through it.")
+        };
+        return _translationService._("Sites see downloads coming from: {0}", seen) + pia + "\n" + verdict;
+    }
+
     public bool SubfolderPerSite
     {
         get => _configurationService.SubfolderPerSite;
@@ -555,45 +582,6 @@ public class PreferencesViewController
         get => _configurationService.VideoFinder;
 
         set => _configurationService.VideoFinder = value;
-    }
-
-    /// <summary>UniFetcher (spec 4h): pause the queue while no VPN is active.</summary>
-    public bool PauseWithoutVpn
-    {
-        get => _configurationService.PauseWithoutVpn;
-
-        set => _configurationService.PauseWithoutVpn = value;
-    }
-
-    public bool IsVpnOn => _vpn.IsVpnOn;
-
-    public event EventHandler<bool>? VpnChanged
-    {
-        add => _vpn.Changed += value;
-        remove => _vpn.Changed -= value;
-    }
-
-    /// <summary>"Test VPN": the IP address and place websites see, as one plain sentence.</summary>
-    public async Task<string> TestVpnAsync()
-    {
-        try
-        {
-            var r = await _vpn.TestAsync();
-            var place = string.Join(", ", new[] { r.City, r.Country }.Where(x => !string.IsNullOrEmpty(x)));
-            var text = _translationService._("Websites see you at {0} ({1}).", r.Ip ?? "?", string.IsNullOrEmpty(place) ? "?" : place);
-            if (!string.IsNullOrEmpty(r.Organization))
-            {
-                text += "\n" + _translationService._("Network: {0}", r.Organization);
-            }
-            text += "\n\n" + (_vpn.IsVpnOn
-                ? _translationService._("If that's your VPN server's location, not your real one, the VPN is working for UniFetcher.")
-                : _translationService._("Windows says no VPN is active, so this is probably your real address."));
-            return text;
-        }
-        catch (Exception e)
-        {
-            return _translationService._("Couldn't check: {0}", e.Message);
-        }
     }
 
     public bool SkipAlreadyDownloaded

@@ -219,6 +219,20 @@
 
             <TitleBar.RightHeader>
                 <StackPanel Orientation="Horizontal" Spacing="6">
+                    <!-- UniFetcher: VPN indicator (spec v5 F) -->
+                    <Button x:Name="BtnVpn" Background="Transparent" BorderThickness="0" Padding="8,2,8,2">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse x:Name="DotVpn" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="LblVpn" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                        </StackPanel>
+
+                        <Button.Flyout>
+                            <Flyout>
+                                <TextBlock x:Name="LblVpnDetails" TextWrapping="Wrap" MaxWidth="320"/>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
                     <Button x:Name="BtnPreview" Background="Transparent" BorderThickness="0" Visibility="Collapsed">
                         <Button.Content>
                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="18" Glyph="&#xE794;"/>

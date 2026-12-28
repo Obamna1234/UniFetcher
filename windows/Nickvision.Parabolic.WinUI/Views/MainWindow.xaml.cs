@@ -83,6 +83,7 @@ public sealed partial class MainWindow : Window
         eventsService.DownloadRetired += (sender, e) => DispatcherQueue.TryEnqueue(() => Controller_DownloadRetired(sender, e));
         _controller.LinksFromExtension += (sender, e) => DispatcherQueue.TryEnqueue(async () => await Controller_LinksFromExtensionAsync(e));
         _controller.ActionNeededChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateDownloadsList);
+        _controller.VpnChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateVpn);
         _controller.ShowWindowRequested += (_, _) => DispatcherQueue.TryEnqueue(() =>
         {
             if (AppWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
@@ -111,6 +112,8 @@ public sealed partial class MainWindow : Window
         MenuBulkImport.Text = _translationService._("Bulk Import…");
         MenuExit.Text = _translationService._("Exit");
         MenuShowDownloads.Text = _translationService._("Show Downloads Folder");
+        LblVpn.Text = _controller.VpnLabel;
+        LblVpnDetails.Text = _controller.VpnDetails;
         MenuShowLast.Text = _translationService._("Show Last Download");
         MenuEdit.Title = _translationService._("Edit");
         MenuKeyring.Text = _translationService._("Keyring");
@@ -403,10 +406,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>Updates the VPN indicator (DownloadService does any pausing).</summary>
+    private void UpdateVpn()
+    {
+        LblVpn.Text = _controller.VpnLabel;
+        LblVpnDetails.Text = _controller.VpnDetails;
+        DotVpn.Fill = new Microsoft.UI.Xaml.Media.SolidColorBrush(_controller.VpnConnected ? Microsoft.UI.Colors.MediumSeaGreen : Microsoft.UI.Colors.OrangeRed);
+    }
+
     private void TitleBar_BackRequested(TitleBar sender, object args)
     {
+        // Back from Settings: return to the downloads list if there are downloads, otherwise the start page
+        // (the view's own "previous page" could point back at Settings itself, which looked like nothing happened)
         TitleBar.IsBackButtonVisible = false;
-        ViewStack.SelectedIndex = ViewStack.PreviousSelectedIndex;
+        FrameCustom.Content = null;
+        ViewStack.SelectedIndex = _downloadRows.Count > 0 ? (int)Pages.Downloads : (int)Pages.Home;
     }
 
     private async void Controller_DownloadAdded(object? sender, DownloadAddedEventArgs e)

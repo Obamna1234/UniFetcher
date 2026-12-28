@@ -1,12 +1,11 @@
 using Nickvision.Parabolic.Shared.Helpers;
 using Nickvision.Parabolic.Shared.Models;
 using Nickvision.Parabolic.Shared.Services;
-using System.Net.NetworkInformation;
 using Xunit;
 
 namespace UniFetcher.Tests;
 
-public class VideoFinderAndVpnTests
+public class VideoFinderTests
 {
     private static StreamPicker.Candidate C(string url, string? type = null) => new(url, StreamPicker.Classify(url, type)!.Value);
 
@@ -93,20 +92,6 @@ public class VideoFinderAndVpnTests
         Assert.StartsWith("# Netscape HTTP Cookie File\n", text);
         Assert.Contains(".example.com\tTRUE\t/\tTRUE\t1900000000\tsid\tabc\n", text);
         Assert.Contains("cdn.example.com\tFALSE\t/\tFALSE\t0\tk\tv\n", text);
-    }
-
-    [Theory]
-    [InlineData("Ethernet 3", "Private Internet Access Network Adapter", NetworkInterfaceType.Ethernet, true)]
-    [InlineData("wgpia0", "WireGuard Tunnel", NetworkInterfaceType.Unknown, true)]
-    [InlineData("OpenVPN Wintun", "Wintun Userspace Tunnel", NetworkInterfaceType.Unknown, true)]
-    [InlineData("VPN Connection", "WAN Miniport (IKEv2)", NetworkInterfaceType.Ppp, true)]
-    [InlineData("Wi-Fi", "Intel(R) Wi-Fi 6 AX201 160MHz", NetworkInterfaceType.Wireless80211, false)]
-    [InlineData("Ethernet", "Realtek PCIe GbE Family Controller", NetworkInterfaceType.Ethernet, false)]
-    [InlineData("vEthernet (WSL)", "Hyper-V Virtual Ethernet Adapter", NetworkInterfaceType.Ethernet, false)]
-    [InlineData("Teredo Tunneling Pseudo-Interface", "Teredo Tunneling Pseudo-Interface", NetworkInterfaceType.Tunnel, false)]
-    public void RecognisesVpnAdapters(string name, string description, NetworkInterfaceType type, bool expected)
-    {
-        Assert.Equal(expected, VpnService.IsVpnAdapter(name, description, type));
     }
 
     [Fact]

@@ -79,4 +79,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --title "UniFetcher $tag" --generate-notes
           }
-          gh release upload $tag (Get-ChildItem out\* | ForEach-Object { $_.FullName }) --clobber
+          # Checksums so a download can be verified (one file per processor type, so the two jobs don't clash)
+          Get-ChildItem out\* -File | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content "SHA256SUMS-Windows-${{ matrix.arch }}.txt"
+          gh release upload $tag ((Get-ChildItem out\* | ForEach-Object { $_.FullName }) + "SHA256SUMS-Windows-${{ matrix.arch }}.txt") --clobber

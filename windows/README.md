@@ -31,7 +31,7 @@ Not supported: DRM-protected sites (UniFetcher will say so clearly).
 
 ## Install
 
-1. Open the [Releases page](https://github.com/Obamna1234/UniFetcher-Windows/releases).
+1. Open the [Releases page](https://github.com/Obamna1234/UniFetcher/releases).
 2. Download `UniFetcher-<version>-Setup-x64.exe` (or `-arm64` for ARM PCs) and run it.
 3. Windows may show "Windows protected your PC" because UniFetcher isn't code-signed. See [HOW_TO.md](HOW_TO.md#the-windows-protected-your-pc-warning).
 
@@ -41,4 +41,4 @@ Beginner guide for everything (installing, updating, the extension, VPN, externa
 
 ## Building
 
-Everything is built by GitHub Actions — no local setup needed. Every push runs the **Build** workflow (download the result from the run's *Artifacts*); pushing a tag like `v1.0.0` runs the **Release** workflow.
+Everything is built by GitHub Actions — no local setup needed. Every push that changes `windows/` runs the **Build (Windows)** workflow (download the result from the run's *Artifacts*); releases are made together with the Android app (see [RELEASING.md](../RELEASING.md)).

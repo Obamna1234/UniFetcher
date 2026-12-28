@@ -24,8 +24,9 @@ namespace Nickvision.Parabolic.Shared.Services;
 /// <summary>
 /// Keeps yt-dlp and ffmpeg current (spec section 2).
 ///
-/// Layout (installed copy):  %LOCALAPPDATA%\UniFetcher\tools\yt-dlp\&lt;version&gt;\yt-dlp.exe
-///                           %LOCALAPPDATA%\UniFetcher\tools\ffmpeg\&lt;build&gt;\ffmpeg.exe (+ ffprobe.exe)
+/// Layout (installed copy):  &lt;install folder&gt;\tools\yt-dlp\&lt;version&gt;\yt-dlp.exe
+///                           &lt;install folder&gt;\tools\ffmpeg\&lt;build&gt;\ffmpeg.exe (+ ffprobe.exe)
+///                           (or %LOCALAPPDATA%\UniFetcher\tools if the install folder can't be written to; portable: next to the app)
 /// The copies bundled with the installer are the starting point ("bundled"); they are never modified.
 /// Only the version in use and the one before it are kept, so "Roll back" always has something to go back to.
 /// </summary>
@@ -54,7 +55,7 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
         _httpClient.Timeout = TimeSpan.FromMinutes(10);
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("UniFetcher");
         _lock = new SemaphoreSlim(1, 1);
-        _toolsRoot = appInfo.IsPortable ? Path.Combine(Desktop.System.Environment.ExecutingDirectory, "tools") : Path.Combine(UserDirectories.LocalData, appInfo.Name, "tools");
+        _toolsRoot = appInfo.IsPortable ? Path.Combine(Desktop.System.Environment.ExecutingDirectory, "tools") : InstalledToolsRoot(appInfo.Name);
     }
 
     public void Dispose()
@@ -134,10 +135,11 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
         }
         // Don't hold up the fetch for long if GitHub is slow
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
         try
         {
-            await CheckAsync(false, null, timeout.Token);
+            // Only yt-dlp: it's small and keeps sites working. ffmpeg (a large download) is updated in the background by the scheduler.
+            await CheckAsync(false, null, timeout.Token, ytdlpOnly: true);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -226,10 +228,9 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
                 }
             }
 
-            if (error is null)
-            {
-                _configurationService.ToolsLastCheck = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
-            }
+            // Remember the attempt even when it failed (e.g. antivirus locked a file), so a failing update isn't
+            // retried before every lookup. The scheduler tries again later; Help > Check for Updates tries now.
+            _configurationService.ToolsLastCheck = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             ToolUpdateResult result;
             if (anyAvailable && doInstall && (newYtdlp is not null || ffmpegChanged))
             {
@@ -335,8 +336,7 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
     {
         var asset = FindAsset(release, YtdlpAssetName) ?? throw new InvalidOperationException($"{YtdlpAssetName} not found in the yt-dlp release");
         var dir = Path.Combine(_toolsRoot, "yt-dlp", SafeName(version));
-        var tmp = dir + ".tmp";
-        RecreateDirectory(tmp);
+        var tmp = NewTempFolder(dir);
         var exe = Path.Combine(tmp, "yt-dlp.exe");
         await DownloadVerifiedAsync(release, asset, exe, "SHA2-256SUMS", progress, cancellationToken);
         var reported = (await RunAsync(exe, "--version")).Trim();
@@ -358,8 +358,7 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
     private async Task InstallFfmpegAsync(JsonElement release, JsonElement asset, string stamp, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
     {
         var dir = Path.Combine(_toolsRoot, "ffmpeg", stamp);
-        var tmp = dir + ".tmp";
-        RecreateDirectory(tmp);
+        var tmp = NewTempFolder(dir);
         var zip = Path.Combine(tmp, "ffmpeg.zip");
         await DownloadVerifiedAsync(release, asset, zip, "checksums.sha256", progress, cancellationToken);
         using (var archive = ZipFile.OpenRead(zip))
@@ -523,22 +522,79 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
         }
     }
 
-    private static void RecreateDirectory(string dir)
+    /// <summary>
+    /// A fresh folder for this attempt (e.g. ffmpeg\20261225-200616.ab12cd.tmp). Leftovers of earlier attempts that can't be
+    /// removed yet (an antivirus may still be scanning them) are left alone instead of stopping the update.
+    /// </summary>
+    private string NewTempFolder(string dir)
     {
-        if (Directory.Exists(dir))
+        var parent = Path.GetDirectoryName(dir)!;
+        Directory.CreateDirectory(parent);
+        foreach (var old in Directory.GetDirectories(parent, Path.GetFileName(dir) + "*.tmp"))
         {
-            Directory.Delete(dir, true);
+            try
+            {
+                Directory.Delete(old, true);
+            }
+            catch (Exception e)
+            {
+                _logger.LogDebug($"Could not remove the old temporary folder {old} yet: {e.Message}");
+            }
         }
-        Directory.CreateDirectory(dir);
+        var tmp = $"{dir}.{Guid.NewGuid().ToString("N")[..6]}.tmp";
+        Directory.CreateDirectory(tmp);
+        return tmp;
     }
 
+    /// <summary>Moves the finished folder into place, waiting a little if an antivirus is still scanning the new files.</summary>
     private static void ReplaceDirectory(string source, string destination)
     {
-        if (Directory.Exists(destination))
+        for (var attempt = 1; ; attempt++)
         {
-            Directory.Delete(destination, true);
+            try
+            {
+                if (Directory.Exists(destination))
+                {
+                    Directory.Delete(destination, true);
+                }
+                Directory.Move(source, destination);
+                return;
+            }
+            catch (Exception e) when (attempt < 6 && e is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(attempt * 2));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException($"{e.Message} Your antivirus may be blocking the new file; the current version keeps working.", e);
+            }
         }
-        Directory.Move(source, destination);
+    }
+
+    /// <summary>
+    /// Installed copy: keep yt-dlp/ffmpeg updates next to the program (the drive you installed to, e.g. D:\UniFetcher\tools),
+    /// so they don't fill up C:. Falls back to %LOCALAPPDATA%\UniFetcher\tools if that folder can't be written to.
+    /// </summary>
+    private static string InstalledToolsRoot(string appName)
+    {
+        try
+        {
+            var installFolder = Directory.GetParent(Desktop.System.Environment.ExecutingDirectory.TrimEnd(Path.DirectorySeparatorChar))?.FullName;
+            if (installFolder is not null && Path.GetFileName(Desktop.System.Environment.ExecutingDirectory.TrimEnd(Path.DirectorySeparatorChar)).Equals("Release", StringComparison.OrdinalIgnoreCase))
+            {
+                var root = Path.Combine(installFolder, "tools");
+                Directory.CreateDirectory(root);
+                var probe = Path.Combine(root, ".write-test");
+                File.WriteAllText(probe, string.Empty);
+                File.Delete(probe);
+                return root;
+            }
+        }
+        catch
+        {
+            // not writable: use the per-user folder below
+        }
+        return Path.Combine(UserDirectories.LocalData, appName, "tools");
     }
 
     private static string SafeName(string version) => string.Concat(version.Where(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_'));

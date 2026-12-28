@@ -17,22 +17,23 @@ public sealed partial class KeyringDialog : ContentDialog
     {
         None = 0,
         NoneSearch,
-        Keyring
+        Keyring,
+        Editor,
+        ConfirmDelete
     }
 
-    private enum CredentialEditMode
+    private enum Mode
     {
-        None = 0,
+        List = 0,
         Add,
-        Edit
+        Edit,
+        Delete
     }
 
     private readonly KeyringViewController _controller;
     private readonly ITranslationService _translationService;
     private List<BindableCredentialSelectionItem> _credentials;
-    private bool _needsCredentialDialog;
-    private bool _needsDeleteDialog;
-    private CredentialEditMode _credentialEditMode;
+    private Mode _mode;
     private Credential? _selectedCredential;
 
     public KeyringDialog(KeyringViewController controller, ITranslationService translationService)
@@ -41,177 +42,159 @@ public sealed partial class KeyringDialog : ContentDialog
         _controller = controller;
         _translationService = translationService;
         _credentials = [];
-        _needsCredentialDialog = false;
-        _needsDeleteDialog = false;
-        _credentialEditMode = CredentialEditMode.None;
+        _mode = Mode.List;
         _selectedCredential = null;
         Title = _translationService._("Keyring");
-        PrimaryButtonText = _translationService._("Close");
+        LblExplanation.Text = _translationService._("Optional. Saves usernames and passwords for sites where yt-dlp can sign in (choose one under \"Use Authentication\" when adding a download). You never need it for YouTube or public videos, and UniFetcher never types these into websites.");
         SearchBox.PlaceholderText = _translationService._("Search...");
         BtnAdd.Label = _translationService._("Add");
         StatusNone.Title = _translationService._("No Credentials");
         StatusNone.Description = _translationService._("There are no credentials in your keyring");
         StatusNoneSearch.Title = _translationService._("No Credentials");
         StatusNoneSearch.Description = _translationService._("There are no credentials found with the current filters");
+        TxtName.Header = _translationService._("Name");
+        TxtName.PlaceholderText = _translationService._("Enter name here");
+        TxtUrl.Header = _translationService._("URL");
+        TxtUrl.PlaceholderText = _translationService._("Enter url here");
+        TxtUsername.Header = _translationService._("Username");
+        TxtUsername.PlaceholderText = _translationService._("Enter username here");
+        TxtPassword.Header = _translationService._("Password");
+        TxtPassword.PlaceholderText = _translationService._("Enter password here");
+        LblConfirmDelete.Text = _translationService._("Are you sure you want to delete this credential? This action is irreversible");
+        ShowMode(Mode.List);
     }
 
-    public new async Task<ContentDialogResult> ShowAsync()
+    /// <summary>Switches between the list, the add/edit form and the delete question, all inside this one window.</summary>
+    private void ShowMode(Mode mode)
     {
-        var result = await base.ShowAsync();
-        while (result != ContentDialogResult.Primary && (_needsCredentialDialog || _needsDeleteDialog))
+        _mode = mode;
+        var list = mode == Mode.List;
+        SearchBox.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
+        BarCommands.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
+        LblEditorError.Visibility = Visibility.Collapsed;
+        switch (mode)
         {
-            if (_needsCredentialDialog)
-            {
-                var dialog = new ContentDialog()
-                {
-                    Title = _translationService._("Credential"),
-                    PrimaryButtonText = _credentialEditMode == CredentialEditMode.Add ? _translationService._("Add") : _translationService._("Update"),
-                    CloseButtonText = _translationService._("Cancel"),
-                    DefaultButton = ContentDialogButton.Primary,
-                    XamlRoot = XamlRoot,
-                    RequestedTheme = ActualTheme
-                };
-                var txtName = new TextBox()
-                {
-                    Header = _translationService._("Name"),
-                    PlaceholderText = _translationService._("Enter name here"),
-                    IsReadOnly = _credentialEditMode == CredentialEditMode.Edit
-                };
-                var txtUrl = new TextBox()
-                {
-                    Header = _translationService._("URL"),
-                    PlaceholderText = _translationService._("Enter url here")
-                };
-                var txtUsername = new TextBox()
-                {
-                    Header = _translationService._("Username"),
-                    PlaceholderText = _translationService._("Enter username here")
-                };
-                var txtPassword = new PasswordBox()
-                {
-                    Header = _translationService._("Password"),
-                    PlaceholderText = _translationService._("Enter password here")
-                };
-                if (_credentialEditMode == CredentialEditMode.Edit)
-                {
-                    txtName.Text = _selectedCredential!.Name;
-                    txtUrl.Text = _selectedCredential.Url.ToString();
-                    txtUsername.Text = _selectedCredential.Username;
-                    txtPassword.Password = _selectedCredential.Password;
-                }
-                dialog.Content = new StackPanel()
-                {
-                    Orientation = Orientation.Vertical,
-                    Spacing = 12,
-                    Children = { txtName, txtUrl, txtUsername, txtPassword }
-                };
-                string? error = null;
-                do
-                {
-                    error = null;
-                    if ((await dialog.ShowAsync()) == ContentDialogResult.Primary)
-                    {
-                        error = _credentialEditMode == CredentialEditMode.Add
-                            ? await _controller.AddAsync(txtName.Text, txtUrl.Text, txtUsername.Text, txtPassword.Password)
-                            : await _controller.UpdateAsync(txtName.Text, txtUrl.Text, txtUsername.Text, txtPassword.Password);
-                        if (error is not null)
-                        {
-                            var errorDialog = new ContentDialog()
-                            {
-                                Title = _translationService._("Error"),
-                                Content = error,
-                                CloseButtonText = _translationService._("OK"),
-                                DefaultButton = ContentDialogButton.Close,
-                                XamlRoot = XamlRoot,
-                                RequestedTheme = ActualTheme
-                            };
-                            await errorDialog.ShowAsync();
-                        }
-                    }
-                    else
-                    {
-                        break;
-                    }
-                } while (error is not null);
-                _needsCredentialDialog = false;
-                _credentialEditMode = CredentialEditMode.None;
-                _selectedCredential = null;
-            }
-            else if (_needsDeleteDialog)
-            {
-                var confirmDialog = new ContentDialog()
-                {
-                    Title = _translationService._("Delete Credential?"),
-                    Content = _translationService._("Are you sure you want to delete this credential? This action is irreversible"),
-                    PrimaryButtonText = _translationService._("Yes"),
-                    CloseButtonText = _translationService._("No"),
-                    DefaultButton = ContentDialogButton.Close,
-                    XamlRoot = XamlRoot,
-                    RequestedTheme = ActualTheme
-                };
-                if ((await confirmDialog.ShowAsync()) == ContentDialogResult.Primary)
-                {
-                    await _controller.RemoveAsync(_selectedCredential!);
-                }
-                _needsDeleteDialog = false;
-                _selectedCredential = null;
-            }
-            result = await base.ShowAsync();
+            case Mode.List:
+                Title = _translationService._("Keyring");
+                PrimaryButtonText = _translationService._("Close");
+                SecondaryButtonText = string.Empty;
+                UpdateListPage();
+                break;
+            case Mode.Add:
+            case Mode.Edit:
+                Title = mode == Mode.Add ? _translationService._("Add Credential") : _translationService._("Edit Credential");
+                PrimaryButtonText = mode == Mode.Add ? _translationService._("Add") : _translationService._("Update");
+                SecondaryButtonText = _translationService._("Back");
+                TxtName.IsReadOnly = mode == Mode.Edit;
+                TxtName.Text = _selectedCredential?.Name ?? string.Empty;
+                TxtUrl.Text = _selectedCredential?.Url.ToString() ?? string.Empty;
+                TxtUsername.Text = _selectedCredential?.Username ?? string.Empty;
+                TxtPassword.Password = _selectedCredential?.Password ?? string.Empty;
+                ViewStack.SelectedIndex = (int)Pages.Editor;
+                break;
+            case Mode.Delete:
+                Title = _translationService._("Delete Credential?");
+                PrimaryButtonText = _translationService._("Delete");
+                SecondaryButtonText = _translationService._("Back");
+                ViewStack.SelectedIndex = (int)Pages.ConfirmDelete;
+                break;
         }
-        return result;
+    }
+
+    private void UpdateListPage()
+    {
+        if (string.IsNullOrEmpty(SearchBox.Text))
+        {
+            ListCredentials.ItemsSource = _credentials;
+            ViewStack.SelectedIndex = _credentials.Count == 0 ? (int)Pages.None : (int)Pages.Keyring;
+            return;
+        }
+        var search = SearchBox.Text.ToLower();
+        var filtered = _credentials.Where(x => x.Label.ToLower().Contains(search) || x.Value.Username.ToLower().Contains(search) || x.Value.Url.ToString().ToLower().Contains(search)).ToList();
+        ListCredentials.ItemsSource = filtered;
+        ViewStack.SelectedIndex = filtered.Count > 0 ? (int)Pages.Keyring : (int)Pages.NoneSearch;
+    }
+
+    private async Task ReloadAsync()
+    {
+        _credentials = (await _controller.GetAllAsync()).ToBindableCredentialSelectionItems().ToList();
+        UpdateListPage();
     }
 
     private async void Dialog_Loaded(object sender, RoutedEventArgs e)
     {
         SearchBox.Text = string.Empty;
-        _credentials = (await _controller.GetAllAsync()).ToBindableCredentialSelectionItems().ToList();
-        ListCredentials.ItemsSource = _credentials;
-        ViewStack.SelectedIndex = _credentials.Count == 0 ? (int)Pages.None : (int)Pages.Keyring;
+        ShowMode(Mode.List);
+        await ReloadAsync();
+    }
+
+    private async void Dialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    {
+        if (_mode == Mode.List)
+        {
+            return; // Close
+        }
+        args.Cancel = true; // stay open and go back to the list
+        var deferral = args.GetDeferral();
+        try
+        {
+            if (_mode is Mode.Add or Mode.Edit)
+            {
+                var error = _mode == Mode.Add
+                    ? await _controller.AddAsync(TxtName.Text, TxtUrl.Text, TxtUsername.Text, TxtPassword.Password)
+                    : await _controller.UpdateAsync(TxtName.Text, TxtUrl.Text, TxtUsername.Text, TxtPassword.Password);
+                if (error is not null)
+                {
+                    LblEditorError.Text = error;
+                    LblEditorError.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
+            else if (_mode == Mode.Delete && _selectedCredential is not null)
+            {
+                await _controller.RemoveAsync(_selectedCredential);
+            }
+            _selectedCredential = null;
+            ShowMode(Mode.List);
+            await ReloadAsync();
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+    }
+
+    private void Dialog_SecondaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    {
+        // Back: return to the list instead of closing
+        args.Cancel = true;
+        _selectedCredential = null;
+        ShowMode(Mode.List);
     }
 
     private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
-        if (_credentials.Count == 0)
-        {
-            return;
-        }
         if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
         {
-            if (string.IsNullOrEmpty(sender.Text))
-            {
-                ListCredentials.ItemsSource = _credentials;
-                ViewStack.SelectedIndex = _credentials.Count == 0 ? (int)Pages.None : (int)Pages.Keyring;
-            }
-            else
-            {
-                var search = sender.Text.ToLower();
-                var filtered = _credentials.Where(x => x.Label.ToLower().Contains(search) || x.Value.Username.ToLower().Contains(search) || x.Value.Url.ToString().ToLower().Contains(search)).ToList();
-                ListCredentials.ItemsSource = filtered;
-                ViewStack.SelectedIndex = filtered.Any() ? (int)Pages.Keyring : (int)Pages.NoneSearch;
-            }
+            UpdateListPage();
         }
     }
 
     private void Add(object sender, RoutedEventArgs e)
     {
         _selectedCredential = null;
-        _credentialEditMode = CredentialEditMode.Add;
-        _needsCredentialDialog = true;
-        Hide();
+        ShowMode(Mode.Add);
     }
 
     private void Edit(object sender, RoutedEventArgs e)
     {
         _selectedCredential = ((sender as Button)!.Tag as Credential)!;
-        _credentialEditMode = CredentialEditMode.Edit;
-        _needsCredentialDialog = true;
-        Hide();
+        ShowMode(Mode.Edit);
     }
 
     private void Remove(object sender, RoutedEventArgs e)
     {
         _selectedCredential = ((sender as Button)!.Tag as Credential)!;
-        _needsDeleteDialog = true;
-        Hide();
+        ShowMode(Mode.Delete);
     }
 }

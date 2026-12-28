@@ -8,17 +8,22 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d" Style="{StaticResource DefaultContentDialogStyle}"
-    DefaultButton="Primary" Loaded="Dialog_Loaded">
-    <Grid ColumnSpacing="24">
+    DefaultButton="Primary" Loaded="Dialog_Loaded"
+    PrimaryButtonClick="Dialog_PrimaryButtonClick" SecondaryButtonClick="Dialog_SecondaryButtonClick">
+    <Grid ColumnSpacing="24" RowSpacing="8">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <AutoSuggestBox x:Name="SearchBox" Grid.Row="0" QueryIcon="Find" TextChanged="SearchBox_TextChanged"/>
+        <!-- UniFetcher: plain explanation; the keyring is optional (spec v5 bug 3) -->
+        <TextBlock x:Name="LblExplanation" Grid.Row="0" TextWrapping="Wrap" MaxWidth="500" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 
-        <CommandBar Grid.Row="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed">
+        <AutoSuggestBox x:Name="SearchBox" Grid.Row="1" QueryIcon="Find" TextChanged="SearchBox_TextChanged"/>
+
+        <CommandBar x:Name="BarCommands" Grid.Row="2" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed">
             <AppBarButton x:Name="BtnAdd" Click="Add">
                 <AppBarButton.Icon>
                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE710;"/>
@@ -26,7 +31,7 @@
             </AppBarButton>
         </CommandBar>
 
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <nickvision:ViewStack x:Name="ViewStack">
                 <nickvision:ViewStack.Pages>
                     <nickvision:StatusPage x:Name="StatusNone" Margin="0,24,0,24" Glyph="&#xF540;" IsCompact="True"/>
@@ -54,6 +59,18 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+
+                    <!-- Add / edit a credential inside this window (no second pop-up, so Back always works) -->
+                    <StackPanel x:Name="PanelEditor" Spacing="12" Width="500">
+                        <TextBox x:Name="TxtName"/>
+                        <TextBox x:Name="TxtUrl"/>
+                        <TextBox x:Name="TxtUsername"/>
+                        <PasswordBox x:Name="TxtPassword"/>
+                        <TextBlock x:Name="LblEditorError" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed"/>
+                    </StackPanel>
+
+                    <!-- Confirm removing a credential -->
+                    <TextBlock x:Name="LblConfirmDelete" TextWrapping="Wrap" Width="500" Margin="0,12,0,12"/>
                 </nickvision:ViewStack.Pages>
             </nickvision:ViewStack>
         </ScrollViewer>

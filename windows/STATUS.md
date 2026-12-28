@@ -2,6 +2,8 @@
 
 Spec: `UNIFETCHER_WINDOWS_SPEC.md` (v3) in the UniFetcher Claude project. If work is interrupted, a new session reads this file and the spec and carries on.
 
+**Where to work:** only in [Obamna1234/UniFetcher](https://github.com/Obamna1234/UniFetcher) (this app is in `windows/`; Android is at the root; any Linux and macOS versions go here too). The old UniFetcher-Windows repository is no longer used. Releases follow [RELEASING.md](../RELEASING.md).
+
 Base project: **Parabolic** by Nickvision (MIT, C# / WinUI 3, .NET 10). Internal code names (`Nickvision.Parabolic.*`) are kept so upstream fixes stay easy to merge; everything users see says UniFetcher.
 
 ## Stages
@@ -14,6 +16,17 @@ Base project: **Parabolic** by Nickvision (MIT, C# / WinUI 3, .NET 10). Internal
 | 5 | Browser extension (native messaging, video detection, send all tabs; Firefox version unsigned) | Done (build passing) |
 | 6 | Bulk import (paste, file, drag-and-drop, send all tabs, end report) | Done (build passing) |
 | 7 | Organising downloads, incognito, discreet notifications, clear history | Done (build passing) |
+
+## Now (Dec 2026)
+Done: v5 bugs 2–3 (Keyring Back/explanation), v5 F (VPN indicator, pause without VPN, Test VPN), and the video finder.
+
+Owner's decisions (26 Dec 2026):
+- **Make Linux and macOS versions** (overrides v7's "not planned"). Plan: a cross-platform window (Avalonia UI) on top of the existing `Nickvision.Parabolic.Shared` code, which already builds on Linux/macOS. Builds and tests on GitHub's Linux and macOS machines; releases as AppImage/.tar.gz (Linux) and .dmg (macOS). Unsigned at first (macOS will warn; HOW_TO explains "Open anyway").
+- **Add Download window**: keep it inside the main window (it already moves with it). No separate window.
+- **Instagram/Facebook photos**: add them (photo-only posts and photos in carousels).
+- **VPN indicator**: yes (done).
+
+Next, in order: photos from Instagram/Facebook → Linux/macOS stage 1 (Avalonia app: add link, queue, settings basics, CI builds + start-up test on Linux and macOS) → remaining v5 items (A playlists/seasons, C uBlock, D file safety, E sidebar, G user agent) → v7/v8.
 
 ## Decisions so far
 - GitHub Actions in `.github/workflows` are pinned to exact commit SHAs (tag in a comment), so a moved or hijacked tag can't change what the build or release runs. To update one, look up the new tag's commit and replace the SHA. (October 2026 security review from the Sevbify project; nothing else needed changing: tool updates are checksum-verified, the extension is off by default, and the native host only accepts http(s) links from UniFetcher's own extension over a current-user-only pipe.)
@@ -44,8 +57,8 @@ Base project: **Parabolic** by Nickvision (MIT, C# / WinUI 3, .NET 10). Internal
 
 ## Next
 - `claude/ANDROID_TO_WINDOWS_CHANGES.md` items 1–10: **done** (failure reasons, Action needed view, colours + key, Copy diagnostic, Resume stopped / Clear failed and stopped, keep-free-space, skip already downloaded, safe move, start-up test, update check). Logic in `FailureReason.cs`, `ActionNeededService`, `Diagnostic.cs`; tests in `UniFetcher.Tests`.
-- Still to do from `claude/UNIFETCHER_WINDOWS_V5_CHANGES.md`: bugs 2 (keyring Back button) and 3 (keyring explanation), then features A–G (stage 10). The spec is now v5 (section 12).
-- All 7 stages are built. Next: test on your PC, then make the first release by pushing a version tag (HOW_TO.md → "Release a new version").
+- Still to do from `claude/UNIFETCHER_WINDOWS_V5_CHANGES.md`: features A–E and G (stage 10).
+- All 7 stages are built. For what comes next, see "Now" above.
 
 ## Waiting on you
 - Nothing. (Firefox extension signing was removed for good on 23 Nov 2026; the Firefox version still builds unsigned and nothing depends on it.)

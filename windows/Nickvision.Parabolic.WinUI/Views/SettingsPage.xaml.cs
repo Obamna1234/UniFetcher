@@ -73,7 +73,7 @@ public sealed partial class SettingsPage : Page
         RowFreeSpaceLimit.Description = _translationService._("Downloads pause before the download drive (and temporary files folder) gets fuller than this");
         CmbFreeSpaceLimit.ItemsSource = _controller.FreeSpaceLimits.ToBindableSelectonItems();
         RowTempFolder.Header = _translationService._("Temporary files folder");
-        RowTempFolder.Description = _translationService._("Where unfinished downloads are kept until they're done. Default: next to the finished video, on the same drive. Choose another folder only if that drive is short of space; moving finished videos to another drive takes longer.");
+        RowTempFolder.Description = _translationService._("Only for unfinished downloads (not where videos are saved; you pick that when adding a download). Leave it on the default unless that drive is short of space.");
         BtnChooseTempFolder.Content = _translationService._("Choose…");
         BtnResetTempFolder.Content = _translationService._("Use default");
         RowSubfolderPerSite.Header = _translationService._("Subfolder per site");
@@ -130,6 +130,13 @@ public sealed partial class SettingsPage : Page
         TglLimitSpeed.OnContent = _translationService._("On");
         TglLimitSpeed.OffContent = _translationService._("Off");
         RowSpeedLimit.Header = _translationService._("Speed Limit");
+        RowPauseWithoutVpn.Header = _translationService._("Pause downloads when the VPN isn't connected");
+        RowPauseWithoutVpn.Description = _translationService._("Downloads wait while the VPN is off and carry on when it reconnects. Uses Private Internet Access if installed, otherwise any VPN connection on this computer.");
+        TglPauseWithoutVpn.OnContent = _translationService._("On");
+        TglPauseWithoutVpn.OffContent = _translationService._("Off");
+        RowTestVpn.Header = _translationService._("Test VPN");
+        RowTestVpn.Description = _translationService._("Checks which internet address sites see when UniFetcher downloads. Asks am.i.mullvad.net once, only when you press the button.");
+        BtnTestVpn.Content = _translationService._("Test VPN");
         RowProxyUrl.Header = _translationService._("Proxy URL");
         TxtProxyUrl.PlaceholderText = _translationService._("Enter proxy url here");
         RowCookiesFile.Header = _translationService._("Cookies from File");
@@ -156,17 +163,6 @@ public sealed partial class SettingsPage : Page
         RowVideoFinder.Description = _translationService._("If a site isn't supported, open the page in a hidden built-in browser and download the video its player loads. Copy-protected videos still can't be downloaded.");
         TglVideoFinder.OnContent = _translationService._("On");
         TglVideoFinder.OffContent = _translationService._("Off");
-        LblVpn.Text = _translationService._("VPN");
-        BtnTestVpn.Content = _translationService._("Test VPN");
-        ToolTipService.SetToolTip(BtnTestVpn, _translationService._("Shows the IP address and country websites see from UniFetcher. Asks am.i.mullvad.net, only when you click here."));
-        RowPauseWithoutVpn.Header = _translationService._("Pause downloads when no VPN is active");
-        RowPauseWithoutVpn.Description = _translationService._("Stops downloads straight away if the VPN drops, and carries on when it's back. For a system-wide kill switch, use your VPN app's own kill switch setting.");
-        TglPauseWithoutVpn.OnContent = _translationService._("On");
-        TglPauseWithoutVpn.OffContent = _translationService._("Off");
-        UpdateVpnStatus();
-        EventHandler<bool> vpnChanged = (_, _) => DispatcherQueue.TryEnqueue(UpdateVpnStatus);
-        _controller.VpnChanged += vpnChanged;
-        Unloaded += (_, _) => _controller.VpnChanged -= vpnChanged;
         RowUseAria.Header = _translationService._("Use aria2c");
         RowUseAria.Description = _translationService._("An alternative downloader that may be faster in some regions compared to yt-dlp's native downloader");
         TglUseAria.OnContent = _translationService._("On");
@@ -238,10 +234,10 @@ public sealed partial class SettingsPage : Page
         TglOverwriteFiles.IsOn = _controller.OverwriteExistingFiles;
         TglIncludeMediaId.IsOn = _controller.IncludeMediaIdInTitle;
         TglSubfolderPerSite.IsOn = _controller.SubfolderPerSite;
+        TglPauseWithoutVpn.IsOn = _controller.PauseWithoutVpn;
         UpdateTempFolderLabel();
         TglSkipAlreadyDownloaded.IsOn = _controller.SkipAlreadyDownloaded;
         TglVideoFinder.IsOn = _controller.VideoFinder;
-        TglPauseWithoutVpn.IsOn = _controller.PauseWithoutVpn;
         TglBrowserExtension.IsOn = _controller.BrowserExtensionEnabled;
         CmbFreeSpaceLimit.SelectSelectionItem();
         TglIncognito.IsOn = _controller.Incognito;
@@ -378,6 +374,7 @@ public sealed partial class SettingsPage : Page
     private void UpdateTempFolderLabel()
     {
         LblTempFolder.Text = string.IsNullOrEmpty(_controller.TempFolder) ? _translationService._("Same folder as the download") : _controller.TempFolder;
+        ToolTipService.SetToolTip(LblTempFolder, LblTempFolder.Text);
         BtnResetTempFolder.IsEnabled = !string.IsNullOrEmpty(_controller.TempFolder);
     }
 
@@ -541,30 +538,6 @@ public sealed partial class SettingsPage : Page
 
     private async void Tgl_Toggled(object? sender, RoutedEventArgs e) => await ApplyChangesAsync();
 
-    /// <summary>UniFetcher (spec 4h): "VPN: On / Off" from Windows' own network adapters (nothing is contacted).</summary>
-    private void UpdateVpnStatus()
-    {
-        RowVpnStatus.Header = _controller.IsVpnOn ? _translationService._("VPN: On") : _translationService._("VPN: Off");
-        RowVpnStatus.Description = _translationService._("From Windows' own network information. Nothing is contacted to check this.");
-    }
-
-    private async void TestVpn(object? sender, RoutedEventArgs e)
-    {
-        BtnTestVpn.IsEnabled = false;
-        var text = await _controller.TestVpnAsync();
-        BtnTestVpn.IsEnabled = true;
-        var dialog = new ContentDialog
-        {
-            Title = _translationService._("Test VPN"),
-            Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
-            CloseButtonText = _translationService._("OK"),
-            DefaultButton = ContentDialogButton.Close,
-            XamlRoot = XamlRoot,
-            RequestedTheme = ActualTheme
-        };
-        await dialog.ShowAsync();
-    }
-
     private async void Txt_TextChanged(object? sender, TextChangedEventArgs e) => await ApplyChangesAsync();
 
     private async Task ApplyChangesAsync()
@@ -582,9 +555,9 @@ public sealed partial class SettingsPage : Page
         _controller.HistoryLength = (CmbHistoryLength.SelectedItem as BindableSelectionItem)!.ToSelectionItem<HistoryLength>()!;
         _controller.MaxNumberOfActiveDownloads = (int)NumActiveDownloads.Value;
         _controller.SubfolderPerSite = TglSubfolderPerSite.IsOn;
+        _controller.PauseWithoutVpn = TglPauseWithoutVpn.IsOn;
         _controller.SkipAlreadyDownloaded = TglSkipAlreadyDownloaded.IsOn;
         _controller.VideoFinder = TglVideoFinder.IsOn;
-        _controller.PauseWithoutVpn = TglPauseWithoutVpn.IsOn;
         _controller.BrowserExtensionEnabled = TglBrowserExtension.IsOn;
         _controller.FreeSpaceLimit = (CmbFreeSpaceLimit.SelectedItem as BindableSelectionItem)!.ToSelectionItem<int>()!;
         _controller.Incognito = TglIncognito.IsOn;
@@ -616,5 +589,25 @@ public sealed partial class SettingsPage : Page
         _controller.EmbedChapters = TglEmbedChapters.IsOn;
         _controller.EmbedSubtitles = TglEmbedSubtitles.IsOn;
         _controller.PostprocessingThreads = (int)NumFfmpegThreads.Value;
+    }
+
+    private async void TestVpn(object sender, RoutedEventArgs e)
+    {
+        BtnTestVpn.IsEnabled = false;
+        RingTestVpn.IsActive = true;
+        RowTestVpn.Description = _translationService._("Testing…");
+        try
+        {
+            RowTestVpn.Description = await _controller.TestVpnAsync();
+        }
+        catch (Exception ex)
+        {
+            RowTestVpn.Description = ex.Message;
+        }
+        finally
+        {
+            RingTestVpn.IsActive = false;
+            BtnTestVpn.IsEnabled = true;
+        }
     }
 }

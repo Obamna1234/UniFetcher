@@ -15,7 +15,7 @@
 #define MyAppShortName       "UniFetcher"
 #define MyAppShortNameLower  "unifetcher"
 #define MyAppPublisher       "UniFetcher"
-#define MyAppURL             "https://github.com/Obamna1234/UniFetcher-Windows"
+#define MyAppURL             "https://github.com/Obamna1234/UniFetcher"
 #define MyAppExeName         "UniFetcher.exe"
 #define StartYearCopyright   "2021"
 #define CurrentYear          GetDateTimeString('yyyy','','')
@@ -56,6 +56,10 @@ WizardResizable=yes
 WizardSizePercent=120,130
 
 DefaultDirName={autopf}\{#MyAppName}
+; Always ask where to install (e.g. another drive if C: is full). Folders picked by browsing get "\UniFetcher" added.
+DisableDirPage=no
+AppendDefaultDirName=yes
+UsePreviousAppDir=yes
 LicenseFile=..\License.rtf
 OutputDir=..\inno
 OutputBaseFilename=UniFetcher-{#MyAppVersion}-Setup-{#MyArch}
@@ -83,14 +87,18 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "tamil"; MessagesFile: "compiler:Languages\Tamil.isl"
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\*"
+; Only UniFetcher's own program folder is replaced, never other files in the folder you picked
+Type: filesandordirs; Name: "{app}\Release"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"
+; Only UniFetcher's own folders: the program and its yt-dlp/ffmpeg updates. Your downloads are never touched.
+Type: filesandordirs; Name: "{app}\Release"
+Type: filesandordirs; Name: "{app}\tools"
+Type: dirifempty; Name: "{app}"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "startmenuicon"; Description: "Create a Start menu shortcut"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "yt-dlp.exe"; DestDir: "{app}\Release"; Flags: ignoreversion
@@ -101,7 +109,7 @@ Source: "..\{#GetEnv('APP_FILES_PATH')}\{#MyAppExeName}"; DestDir: "{app}\Releas
 Source: "..\{#GetEnv('APP_FILES_PATH')}\*"; DestDir: "{app}\Release"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#MyAppShortName}"; Filename: "{app}\Release\{#MyAppExeName}"; Tasks: quicklaunchicon
+Name: "{autoprograms}\{#MyAppShortName}"; Filename: "{app}\Release\{#MyAppExeName}"; Tasks: startmenuicon
 Name: "{autodesktop}\{#MyAppShortName}"; Filename: "{app}\Release\{#MyAppExeName}"; Tasks: desktopicon
 
 [Registry]

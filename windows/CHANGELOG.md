@@ -7,9 +7,21 @@
 - **Tougher retries**: more attempts with a growing pause between them, and after a network problem one more try 20 seconds later in smaller pieces.
 
 ### VPN
-- **VPN: On / Off** in Settings → Downloader, from Windows' own network adapters (nothing is contacted).
-- **Pause downloads when no VPN is active** (off by default): stops downloads straight away if the VPN drops and carries on when it's back.
-- **Test VPN**: shows the IP address and country websites see (asks am.i.mullvad.net, only when you click it).
+- The title bar shows **VPN: Connected / Off**, using PIA's `piactl` when installed, otherwise the PC's own network information.
+- New setting (off by default): **Pause downloads when the VPN isn't connected**. Queued downloads wait and running ones stop, then carry on when the VPN reconnects.
+- **Test VPN** button: asks am.i.mullvad.net through yt-dlp (only when pressed) and says whether downloads go through the VPN.
+
+### Keyring fixes
+- The Keyring's add, edit and delete screens now open inside the Keyring window, with a working **Back** button. Before, going back could leave a loading screen and then nothing.
+- The Keyring explains in one line that it's optional, what it's for, and that UniFetcher never types passwords into websites.
+- Back from Settings always returns to your downloads (or the start page).
+
+### Faster lookups, installer and settings fixes
+- "Discovering media" no longer waits for an ffmpeg update. Before a lookup only yt-dlp is checked (at most every 6 hours, 30-second limit); ffmpeg updates in the background.
+- A failed yt-dlp/ffmpeg update (e.g. antivirus locking the new file) is no longer retried before every lookup. Each attempt uses a fresh temporary folder and waits a little if a file is still being scanned.
+- App updates are checked on the UniFetcher Releases page.
+- The installer always asks where to install, so you can use a drive other than C:. yt-dlp/ffmpeg updates are kept in that folder too. Install and uninstall only remove UniFetcher's own folders. "Quick Launch shortcut" (old Windows) is now "Start menu shortcut".
+- Settings → Downloads → Temporary files folder no longer squashes its text into a thin column in small windows, and explains it's not where videos are saved.
 
 ### Fixed: downloads failing with "Something else went wrong"
 - The Smart quality rule used a format filter yt-dlp doesn't accept, so every Smart-quality download stopped before starting (YouTube included). The rule now uses yt-dlp's own resolution sorting (best up to 1080p, portrait videos too).

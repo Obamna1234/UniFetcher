@@ -67,17 +67,17 @@ public partial class DownloadService : IDisposable, IDownloadService
         _notificationService = notificationService;
         _queueGuard.Resumed += (_, _) => StartNextQueued();
         _vpn = vpn;
-        // UniFetcher (spec 4h): if the VPN drops while "Pause downloads when no VPN is active" is on, stop what's running
+        // UniFetcher: if the VPN drops while "Pause downloads when the VPN isn't connected" is on, stop what's running
         // straight away and put it back in the queue; the queue carries on when the VPN is back
-        _vpn.Changed += async (_, on) =>
+        _vpn.Changed += async (_, _) =>
         {
             try
             {
-                if (!on && _configurationService.PauseWithoutVpn)
+                if (_vpn.ShouldPauseDownloads)
                 {
                     await PauseRunningForVpnAsync();
                 }
-                else if (on)
+                else
                 {
                     StartNextQueued();
                 }

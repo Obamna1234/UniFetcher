@@ -22,17 +22,17 @@ A plain-language guide. Sections marked *(coming soon)* describe features still 
 
 ## Install UniFetcher
 
-1. Go to https://github.com/Obamna1234/UniFetcher-Windows/releases
+1. Go to https://github.com/Obamna1234/UniFetcher/releases
 2. Under the newest release, open **Assets** and download **`UniFetcher-<version>-Setup-x64.exe`**.
    - Only pick `-arm64` if your PC has an ARM processor (rare; e.g. Surface Pro X, Snapdragon laptops).
 3. Open the downloaded file. If you see a blue "Windows protected your PC" box, see the next section.
-4. Click through the installer. UniFetcher appears in the Start menu. It installs just for your Windows account (in `%LOCALAPPDATA%\Programs\UniFetcher`), so it doesn't ask for administrator rights, and you never need "Run as administrator".
+4. Click through the installer. On **Select Destination Location** you can pick another drive if C: is short of space (e.g. `D:\UniFetcher`); yt-dlp/ffmpeg updates are kept there too. The default is `%LOCALAPPDATA%\Programs\UniFetcher`. It installs just for your Windows account, so it doesn't ask for administrator rights, and you never need "Run as administrator". (Settings and history stay small and live in `%APPDATA%\UniFetcher`.)
 
 **Installed an early test build that asked for administrator rights?** Remove it first: **Start → Settings → Apps → Installed apps**, find **UniFetcher**, **⋯ → Uninstall**. Your settings and history are kept.
 
 **If UniFetcher doesn't open:**
 - Starting it while it's already open just brings its window to the front.
-- If an earlier copy got stuck in the background, UniFetcher asks whether to close it. Click **Yes**.
+- If an earlier copy got stuck in the background, UniFetcher tells you how to end it in Task Manager.
 - If it still won't open: press **Ctrl+Shift+Esc** (Task Manager), look for **UniFetcher** under **Processes** (or on the **Details** tab as `UniFetcher.exe`), select it, click **End task**, then start UniFetcher again.
 - If something stops it from starting, a message tells you, and the details are saved in `%LOCALAPPDATA%\UniFetcher\crash.log` (type that into the File Explorer address bar). Send that file's text with your bug report.
 
@@ -42,7 +42,7 @@ A plain-language guide. Sections marked *(coming soon)* describe features still 
 
 UniFetcher isn't code-signed (that needs a paid certificate), so Windows SmartScreen warns about it. For **your own builds from your own repository**, it's safe to continue:
 
-1. Check the file came from `github.com/Obamna1234/UniFetcher-Windows/releases` (your repository), not anywhere else.
+1. Check the file came from `github.com/Obamna1234/UniFetcher/releases` (your repository), not anywhere else.
 2. In the blue box, click **More info**.
 3. Click **Run anyway**.
 
@@ -53,10 +53,12 @@ Never do this for a UniFetcher file you got from somewhere other than your own r
 ## If your antivirus blocks UniFetcher
 
 UniFetcher isn't code-signed (that needs a paid certificate), and every test build is brand new, so antivirus programs like Malwarebytes sometimes flag it on behaviour alone ("Malware.AI…" style names are guesses by machine learning). Before allowing it:
-1. Check the file came from your own repository (`github.com/Obamna1234/UniFetcher-Windows`).
+1. Check the file came from your own repository (`github.com/Obamna1234/UniFetcher`).
 2. Upload the flagged file to https://www.virustotal.com. If only one or two of ~70 scanners flag it with "AI"/"heuristic"/"generic" names, it's almost certainly a false alarm.
 3. Then in Malwarebytes: **Detections → select it → Restore**, and add the UniFetcher folder (`%LOCALAPPDATA%\Programs\UniFetcher`) under **Settings → Allow List**.
 4. You can also report the false positive to Malwarebytes (forums.malwarebytes.com → False Positives).
+
+**AVG / Avast "CyberCapture: This needs a closer look"** on `UniFetcher-…-Setup-x64.tmp`: that `.tmp` is the installer unpacking itself. AVG holds new unsigned programs until its lab checks them (usually a few hours). Either wait for AVG's verdict, or choose **More options → Open anyway** and let the scan finish, or use the portable zip. Never pick "Move to Quarantine" for a file you downloaded from your own repository.
 
 **"Setup: Unable to execute file in the temporary directory … Error 5: Access is denied"** while installing means your antivirus was still scanning (or blocked) the installer. Wait for the scan to finish, then run the installer again. If it keeps happening, allow the installer in your antivirus first, or use the portable zip.
 
@@ -66,6 +68,7 @@ What UniFetcher does, so you know what's normal: it downloads yt-dlp/ffmpeg upda
 
 - New downloads go to **Downloads\UniFetcher** unless you pick another folder.
 - To change it: paste a link, click **Next**, and on the next page click the folder button next to **Save folder**. UniFetcher remembers that folder for the next downloads.
+- **Settings → Downloads → Temporary files folder** is different: it's only where *unfinished* downloads wait. Leave it on the default unless that drive is nearly full.
 - **File → Show Downloads Folder** opens that folder.
 - **File → Show Last Download** (Ctrl+L) opens File Explorer with your newest finished file selected, like OBS's "Show Recordings".
 - **View → History** lists everything you've downloaded, with buttons to open each file or its folder.
@@ -186,6 +189,13 @@ Each link ends up as one of:
 - If the VPN reconnects or PIA's kill switch blocks the internet for a moment, UniFetcher pauses the queue and carries on when the connection is back. Those downloads aren't counted as failed.
 - If a site keeps refusing you or showing "verify you are human" checks, it may be blocking VPN traffic. Switch PIA to another server and press Retry.
 
+
+### VPN indicator, pausing and testing
+- The title bar shows **VPN: Connected** (green) or **VPN: Off** (red). With Private Internet Access installed, UniFetcher asks PIA's own `piactl` tool, which runs on your PC and contacts nothing. Without PIA, it checks whether any VPN connection is active.
+- **Settings → Downloader → Pause downloads when the VPN isn't connected** (off by default): while the VPN is off, new downloads wait and running ones are stopped. They carry on by themselves when it reconnects.
+- **Settings → Downloader → Test VPN** checks which internet address sites see when UniFetcher downloads (it asks `am.i.mullvad.net` once, through yt-dlp, only when you press it). If it says downloads are NOT going through the VPN, open PIA → Settings → Split Tunnel and make sure UniFetcher, yt-dlp and ffmpeg aren't set to bypass the VPN.
+- For a system-wide kill switch, turn on your VPN app's own **kill switch** (in PIA: Settings → Privacy → VPN Kill Switch) and make sure UniFetcher isn't excluded by split tunnelling.
+
 ## Downloading to an external hard drive
 
 1. In UniFetcher, open **Settings** and set the download folder to a folder on your external drive.
@@ -255,37 +265,20 @@ If moving a finished video into your download folder fails (for example the driv
 - Copy-protected (DRM) videos and members-only videos without a membership can't be downloaded. Nothing is clicked, solved or bypassed for you.
 - Slow or unreliable sites get more retries, with a growing pause between them.
 
-## Using a VPN
-
-- **Settings → Downloader → VPN** shows **VPN: On / Off** (from Windows' own network adapters; nothing is contacted).
-- **Pause downloads when no VPN is active** (off by default): if the VPN drops, downloads stop straight away and carry on when it's back.
-- **Test VPN** shows the IP address and country websites see. Check it's your VPN server's location. It asks am.i.mullvad.net, only when you click it.
-- For a system-wide kill switch, turn on your VPN app's own **kill switch** (in PIA: Settings → Privacy → VPN Kill Switch) and make sure UniFetcher isn't excluded by split tunnelling.
-
 ## Copy an error log and report a bug
 
 1. For a failed download: click **Copy diagnostic** on it. That copies the reason, whether cookies were used, what UniFetcher tried and yt-dlp's error, with cookies, link tokens and your Windows user name removed. (Or click **Log** to see everything.)
 2. For a general problem: **Help → About** → **Debugging** → **Copy Debug Information**.
 3. **Before sharing, look through the text** and remove anything private (links you don't want shared, your Windows user name in file paths).
-4. Go to https://github.com/Obamna1234/UniFetcher-Windows/issues/new (or **Help → Report a Bug** in the app), describe what happened, paste the text, and click **Submit new issue**.
+4. Go to https://github.com/Obamna1234/UniFetcher/issues/new (or **Help → Report a Bug** in the app), describe what happened, paste the text, and click **Submit new issue**.
 
 ## Release a new version
 
-Releases are made by pushing a **tag** (a label on a version of the code). The tag must look like `v1.2.3`.
+Android and Windows share one release. The full checklist is in [RELEASING.md](../RELEASING.md). In short:
 
-Easiest way, on the GitHub website:
-1. Open https://github.com/Obamna1234/UniFetcher-Windows/releases and click **Draft a new release**.
-2. Click **Choose a tag**, type a new version such as `v1.0.0`, and click **Create new tag: v1.0.0 on publish**.
-3. Leave the title and description empty and click **Publish release**.
-4. Open the **Actions** tab. A **Release** run starts and takes roughly 20–30 minutes. When it finishes, your release gets the installers, portable zips and extension zips added to it, plus automatic release notes.
-
-Version numbers: raise the last number for small fixes (`v1.0.1`), the middle number for new features (`v1.1.0`). Each version must be higher than the last, or the in-app updater won't offer it. A tag like `v1.1.0-beta1` makes a "pre-release".
-
-Using the command line instead (optional):
-```
-git tag v1.0.0
-git push origin v1.0.0
-```
+1. Ask Claude to prepare a beta (for example `v1.0.0-beta.1`). Nothing is published until every test passes and you say "release it".
+2. Install the beta from the [Releases page](https://github.com/Obamna1234/UniFetcher/releases) and check the list in RELEASING.md.
+3. Say "release it" to publish the final version.
 
 ## Test a build before releasing it
 

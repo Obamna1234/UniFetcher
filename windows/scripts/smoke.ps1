@@ -40,6 +40,7 @@ function Install($setup, $name) {
 function Show-Logs {
     Note warning "crash.log" (Get-Content (Join-Path $data "crash.log") -ErrorAction SilentlyContinue)
     Note warning "app.log (errors)" (Get-Content (Join-Path $data "app.log") -ErrorAction SilentlyContinue | Select-String -Pattern "fail|crit|error|exception|   at " | ForEach-Object { $_.Line })
+    Note warning "app.log (last lines)" (Get-Content (Join-Path $data "app.log") -ErrorAction SilentlyContinue | Select-Object -Last 25 | ForEach-Object { $_ -replace '^\S+\s+', '' })
     Get-WinEvent -FilterHashtable @{LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-15) } -ErrorAction SilentlyContinue |
         Where-Object { $_.ProviderName -in 'Application Error', '.NET Runtime', 'Windows Error Reporting' } |
         Select-Object -First 5 | ForEach-Object { Write-Host "----- Windows event: $($_.ProviderName) -----"; Write-Host $_.Message }
