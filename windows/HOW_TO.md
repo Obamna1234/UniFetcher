@@ -185,7 +185,7 @@ Each link ends up as one of:
 - A browser-only VPN (a browser extension, or a VPN built into one browser) does **not** cover UniFetcher's downloads.
 - **Split tunnelling** (PIA → Settings → Split Tunnel):
   - If you have a list of apps that **bypass** the VPN, make sure none of these are in it: `UniFetcher.exe`, `yt-dlp.exe`, `ffmpeg.exe`, `firefox.exe`.
-  - If it's set so **only listed apps use the VPN**, add all four. `UniFetcher.exe`, `yt-dlp.exe` and `ffmpeg.exe` are in `C:\Program Files\UniFetcher\Release\`; Firefox is usually `C:\Program Files\Mozilla Firefox\firefox.exe`.
+  - If it's set so **only listed apps use the VPN**, add all four. `UniFetcher.exe`, `yt-dlp.exe` and `ffmpeg.exe` are in your UniFetcher install folder (by default `%LOCALAPPDATA%\Programs\UniFetcher`), under `Release\` or `tools\`; Firefox is usually `C:\Program Files\Mozilla Firefox\firefox.exe`.
 - If the VPN reconnects or PIA's kill switch blocks the internet for a moment, UniFetcher pauses the queue and carries on when the connection is back. Those downloads aren't counted as failed.
 - If a site keeps refusing you or showing "verify you are human" checks, it may be blocking VPN traffic. Switch PIA to another server and press Retry.
 
@@ -283,8 +283,8 @@ Android and Windows share one release. The full checklist is in [RELEASING.md](.
 ## Test a build before releasing it
 
 Every change pushed to GitHub is built automatically:
-1. Open the **Actions** tab and click the newest **Build** run (green tick = passed).
-2. Scroll to **Artifacts** and download `UniFetcher-0.0.0-dev.<number>-x64`.
+1. Open the **Actions** tab and click the newest **Build (Windows)** run (green tick = passed).
+2. Scroll to **Artifacts** and download `UniFetcher-Windows-0.0.<number>-dev-x64`.
 3. Extract it and run the `Setup` file (or the portable zip inside).
 
-Test builds have version `0.0.0-dev.<number>` and a different-coloured icon, so you can tell them apart.
+Test builds have version `0.0.<number>-dev` and a different-coloured icon, so you can tell them apart.
