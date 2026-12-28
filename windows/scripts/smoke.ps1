@@ -71,11 +71,16 @@ function Open-Close($round) {
 # ---------- 1. Update test ----------
 $last = Join-Path $env:RUNNER_TEMP "last-release"
 New-Item -ItemType Directory -Force -Path $last | Out-Null
-$tag = gh release list -R $env:GITHUB_REPOSITORY --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName' 2>$null
+# The newest release that has an installer for this processor. During a release, the new tag's own
+# release may already exist (Android files only), so that one is passed over.
+$tags = @(gh release list -R $env:GITHUB_REPOSITORY --exclude-drafts --limit 5 --json tagName --jq '.[].tagName' 2>$null)
+$tag = $null
 $lastSetup = $null
-if ($tag) {
-    gh release download $tag -R $env:GITHUB_REPOSITORY -p "*Setup-$Arch.exe" -D $last 2>$null
+foreach ($candidate in $tags) {
+    if ($candidate -eq $env:GITHUB_REF_NAME) { continue }
+    gh release download $candidate -R $env:GITHUB_REPOSITORY -p "*Setup-$Arch.exe" -D $last 2>$null
     $lastSetup = Get-ChildItem $last -Filter "*Setup-$Arch.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($lastSetup) { $tag = $candidate; break }
 }
 if ($lastSetup) {
     Write-Host "Update test: installing the last release ($tag)"
@@ -116,7 +121,11 @@ if ($python) {
     New-Item -ItemType Directory -Force -Path $serve | Out-Null
     & $ffmpeg -loglevel error -f lavfi -i "testsrc=duration=8:size=640x360:rate=25" -f lavfi -i "sine=frequency=440:duration=8" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest (Join-Path $serve "unifetcher-smoke-test.mp4")
     $server = Start-Process $python.Source -ArgumentList "-m", "http.server", "8000", "--bind", "127.0.0.1" -WorkingDirectory $serve -PassThru -WindowStyle Hidden
-    Start-Sleep -Seconds 3
+    # Wait until it really is listening (a fixed pause was sometimes too short)
+    foreach ($i in 1..60) {
+        try { $null = Invoke-WebRequest "http://127.0.0.1:8000/unifetcher-smoke-test.mp4" -Method Head -UseBasicParsing -TimeoutSec 2; break }
+        catch { Start-Sleep -Seconds 1 }
+    }
     & $ytdlp --no-config --ffmpeg-location $bin --retries 15 --fragment-retries 20 -o "$dl\%(title)s.%(ext)s" "http://127.0.0.1:8000/unifetcher-smoke-test.mp4" 2>&1 | Tee-Object -FilePath (Join-Path $logs "ytdlp-local.log")
     $file = Get-ChildItem $dl -Filter "unifetcher-smoke-test*" | Select-Object -First 1
     $probe = if ($file) { & $ffprobe -v error -show_entries "stream=codec_type,codec_name,width,height" -of compact $file.FullName 2>&1 | Out-String } else { "" }

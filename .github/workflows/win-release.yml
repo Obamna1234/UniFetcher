@@ -8,13 +8,23 @@ on:
   # Started on a version tag by the "Release request" workflow
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 env:
   PROJECT_NAME: Nickvision.Parabolic.WinUI
   TAG_NAME: ${{ github.ref_name }}   # passed as data, never pasted into a script
 jobs:
+  on-main:
+    uses: ./.github/workflows/tag-on-main.yml
+
+  # The full Windows build, unit tests and smoke tests on the tagged commit. Nothing below runs
+  # unless they all pass, however the release was started.
+  tests:
+    needs: on-main
+    uses: ./.github/workflows/win-build.yml
+
   windows:
-    name: "Windows installer -> release (${{ matrix.arch }})"
+    name: "Windows installer (${{ matrix.arch }})"
+    needs: [ on-main, tests ]
     # Security: release builds only run for version tags, in the locked "release" environment
     if: startsWith(github.ref, 'refs/tags/v')
     environment: release
@@ -66,19 +76,48 @@ jobs:
       - name: "Package installer, portable zip and extensions"
         shell: pwsh
         run: scripts/package.ps1 -Arch ${{ matrix.arch }} -Version $env:TAG_NAME.TrimStart('v') -ExtensionVersion 0.0.${{ github.run_number }} -PublishDir $env:PUBLISH_DIR -OutDir out
-      - name: "Attach Windows files to the release for this tag"
-        shell: pwsh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: release-windows-${{ matrix.arch }}
+          path: windows/out/*
+          if-no-files-found: error
+
+  # One job uploads both processor types, so SHA256SUMS-Windows.txt matches exactly what's attached
+  publish:
+    name: "Attach Windows files to the release"
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: release-windows-x64
+          path: x64
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: release-windows-arm64
+          path: arm64
+      - name: "Checksums and upload"
         run: |
-          $tag = $env:TAG_NAME
-          # The Android release workflow creates the release; wait briefly for it to exist, then upload.
-          for ($i = 0; $i -lt 20; $i++) {
-            gh release view $tag 2>$null
-            if ($LASTEXITCODE -eq 0) { break }
-            Start-Sleep -Seconds 15
-          }
-          if ($LASTEXITCODE -ne 0) {
-            gh release create $tag --title "UniFetcher $tag" --generate-notes
-          }
-          # Checksums so a download can be verified (one file per processor type, so the two jobs don't clash)
-          Get-ChildItem out\* -File | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content "SHA256SUMS-Windows-${{ matrix.arch }}.txt"
-          gh release upload $tag (@(Get-ChildItem out\* | ForEach-Object { $_.FullName }) + "SHA256SUMS-Windows-${{ matrix.arch }}.txt") --clobber
+          mkdir out
+          cp x64/* out/
+          cp -n arm64/* out/ || true # the extension zips are built by both; keep one copy
+          (cd out && sha256sum -- *) > SHA256SUMS-Windows.txt
+          cat SHA256SUMS-Windows.txt
+          # The Android release workflow creates the release; wait briefly for it, then upload
+          for i in $(seq 1 20); do
+            gh release view "$TAG_NAME" > /dev/null 2>&1 && break
+            sleep 15
+          done
+          if ! gh release view "$TAG_NAME" > /dev/null 2>&1; then
+            case "$TAG_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
+            gh release create "$TAG_NAME" --title "UniFetcher $TAG_NAME" --generate-notes $pre
+          fi
+          gh release upload "$TAG_NAME" out/* SHA256SUMS-Windows.txt --clobber

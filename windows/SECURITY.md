@@ -34,9 +34,12 @@ GitHub-prefix-locked, and SHA-256 verified.
 - **Not applicable on Windows:** aria2c / CVE-2026-50574 (aria2c isn't bundled and its setting is hidden),
   cleartext WebView, FileProvider paths and template import (none exist here).
 - **Recommended later:** `CommunityToolkit.Labs.WinUI.Controls.TokenView` is a pre-release (Labs) package;
-  move to a stable equivalent when one exists. The app's own self-updater (from the Nickvision.Desktop
-  library) could also check the installer's SHA-256 against GitHub's asset digest, like the tool updater
-  already does.
+  move to a stable equivalent when one exists.
+- **Self-update (checked 28 Dec 2026):** the app's updater (Nickvision.Desktop 2026.5.3,
+  `UpdaterService`) compares the downloaded installer's SHA-256 with the digest GitHub records for that
+  release file and only starts the installer if they match. This protects against a damaged or altered
+  download, not against a release published by someone who controls the repository (the installer isn't
+  code-signed). Each release also attaches `SHA256SUMS-Windows.txt` for checking a download by hand.
 
 ### 23 November 2026: AMO API key revoked; Firefox signing removed
 

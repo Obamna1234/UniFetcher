@@ -1,0 +1,28 @@
+# Used by both release workflows: refuses a version tag whose commit isn't on main, so only code that
+# went through main (and its tests) can be released. Has no secrets.
+# Note: a workflow run uses the files of the tagged commit, so this guards against mistakes; it can't
+# stop someone who is allowed to push tags and also edits this file on their own branch.
+name: Tag is on main
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tag is on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Refuse a tag whose commit isn't on main
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error title=Release::This version tag points to a commit that isn't on main, so nothing is released."
+            exit 1
+          fi

@@ -2,7 +2,8 @@
 # This lets a release be made by a commit (Claude can push commits but not tags). It:
 #   1. checks the version looks like v1.2.3 (or v1.2.3-beta.1 / -rc.1 for a pre-release), isn't already
 #      released, and (beta first) that a stable version had a beta or release candidate before it;
-#   2. waits for this commit's other checks (build, unit tests, crash tests) and stops if any failed;
+#   2. waits for this commit's other checks and stops if any failed. The Android build, the Windows
+#      build (with its tests) and the Android smoke test must each have run and passed;
 #   3. creates the version tag and starts the Android and Windows release workflows for it,
 #      exactly as publishing a release on GitHub's website does.
 # Publishing by hand on the Releases page still works too.
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -56,11 +57,19 @@ jobs:
         if: steps.version.outputs.skip != 'true'
         run: |
           sleep 60 # let the other workflows for this commit start
-          for i in $(seq 1 80); do
+          for i in $(seq 1 200); do
             runs="$(gh run list --commit "$GITHUB_SHA" --limit 50 --json name,status,conclusion \
               --jq '.[] | select(.name != "Release request" and .name != "Dependency scan") | "\(.name)|\(.status)|\(.conclusion)"')"
             echo "$runs"
-            if [ -n "$runs" ] && ! echo "$runs" | grep -v '|completed|' > /dev/null; then
+            missing=""
+            for need in "Build" "Build (Windows)" "Smoke test"; do
+              echo "$runs" | cut -d'|' -f1 | grep -Fxq "$need" || missing="$missing [$need]"
+            done
+            if [ -n "$missing" ] && [ "$i" -gt 20 ]; then
+              echo "::error title=Release request::These checks never ran on this commit, so nothing was released:$missing"
+              exit 1
+            fi
+            if [ -z "$missing" ] && ! echo "$runs" | grep -v '|completed|' > /dev/null; then
               if echo "$runs" | grep -v '|completed|success$' > /dev/null; then
                 echo "::error title=Release request::A check failed for this commit, so nothing was released."
                 exit 1

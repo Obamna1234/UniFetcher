@@ -15,7 +15,11 @@ permissions:
   contents: write
 
 jobs:
+  on-main:
+    uses: ./.github/workflows/tag-on-main.yml
+
   release:
+    needs: on-main
     if: startsWith(github.ref, 'refs/tags/v')
     environment: release
     runs-on: ubuntu-latest

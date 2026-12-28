@@ -26,6 +26,11 @@ published without that.
 6. **Publishing** only from the pipeline (the Release request workflow or a version tag), after
    steps 1–4 are green on that exact commit. Signing keys live only in GitHub Secrets.
 
+   The pipeline enforces part of this: both release workflows refuse a tag whose commit isn't on
+   main; the Release request needs the Android build, Windows build and Android smoke test to have
+   passed on its commit; and the Windows release runs the Windows tests again before uploading.
+   Windows downloads are listed in `SHA256SUMS-Windows.txt` on the release.
+
 ## Owner's check on the beta
 
 - [ ] Install the beta over your current version (phone and PC): settings and history still there?

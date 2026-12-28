@@ -6,11 +6,13 @@ on:
     - cron: "11 21 * * *" # daily: catches yt-dlp or site changes without a push
   push:
     branches: [ "**" ]
-    paths: [ "windows/**", ".github/workflows/win-build.yml" ]
+    # RELEASE_REQUEST: so these tests run on the exact commit that asks for a release
+    paths: [ "windows/**", ".github/workflows/win-build.yml", "RELEASE_REQUEST" ]
     tags-ignore: [ "v*" ]
   pull_request:
     paths: [ "windows/**", ".github/workflows/win-build.yml" ]
   workflow_dispatch:
+  workflow_call: # the Windows release runs these tests first
 permissions:
   contents: read
 env:
