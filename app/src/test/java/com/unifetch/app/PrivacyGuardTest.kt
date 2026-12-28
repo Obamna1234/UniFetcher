@@ -127,13 +127,18 @@ class PrivacyGuardTest {
     @Test
     fun workflowsThatGetSigningSecretsPinEveryActionToACommit() {
         val pinned = Regex("""uses:\s+\S+@[0-9a-f]{40}\b""")
+        // A workflow in this repository (uses: ./.github/…) always runs from the same commit as its
+        // caller, so there is nothing to pin; the called files are checked here too.
+        val local = Regex("""uses:\s+\./\.github/workflows/[\w-]+\.yml\s*$""")
+        val checked =
+            setOf("release.yml", "smoke-test.yml", "tag-on-main.yml", "win-release.yml", "win-build.yml")
         val problems =
             workflows()
-                .filter { it.name in setOf("release.yml", "smoke-test.yml") }
+                .filter { it.name in checked }
                 .flatMap { f ->
                     f.readLines()
                         .filter { it.trim().removePrefix("- ").trim().startsWith("uses:") }
-                        .filterNot { pinned.containsMatchIn(it) }
+                        .filterNot { pinned.containsMatchIn(it) || local.containsMatchIn(it) }
                         .map { "${f.name}: ${it.trim()}" }
                 }
         assertTrue("Pin these actions to a full commit id: $problems", problems.isEmpty())
