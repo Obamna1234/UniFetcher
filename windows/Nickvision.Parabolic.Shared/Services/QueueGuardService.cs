@@ -84,7 +84,6 @@ public partial class QueueGuardService : IQueueGuardService, IDisposable
     private Timer? _monitor;
     private DownloadOptions? _blockedOptions;
     private string _probeHost;
-    private readonly IVpnService _vpn;
 
     public event EventHandler? Resumed;
 
