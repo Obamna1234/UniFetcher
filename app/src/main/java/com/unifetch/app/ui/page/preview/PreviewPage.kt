@@ -71,6 +71,8 @@ import com.unifetch.app.util.FailureReason
 import com.unifetch.app.util.PreviewPlan
 import com.unifetch.app.util.PreviewPlan.Plan
 import com.unifetch.app.util.PreviewPlan.Quality
+import com.unifetch.app.util.PROXY
+import com.unifetch.app.util.PreferenceUtil.getBoolean
 import com.unifetch.app.util.VideoInfo
 import com.unifetch.app.util.failureReason
 import com.unifetch.app.util.label
@@ -84,6 +86,9 @@ private sealed interface PreviewState {
 
     /** "Pause downloads when no VPN is active" is on and the VPN is off: nothing is contacted. */
     data object VpnOff : PreviewState
+
+    /** A proxy is set. The player can't use it, so playing would show the real address. */
+    data object ProxyOn : PreviewState
 
     /** [reason] is null when the video was found but can't be streamed (download still works). */
     data class Failed(val reason: FailureReason?, val playbackFailed: Boolean = false) :
@@ -130,6 +135,10 @@ fun PreviewPage(
     val vpnAllows = !VpnGuard.isRequired() || vpnOn
 
     LaunchedEffect(url, lookup, vpnAllows) {
+        if (PROXY.getBoolean()) {
+            state = PreviewState.ProxyOn
+            return@LaunchedEffect
+        }
         if (!vpnAllows) {
             state = PreviewState.VpnOff
             return@LaunchedEffect
@@ -223,6 +232,16 @@ fun PreviewPage(
                         stringResource(R.string.preview_loading),
                         color = Color.White,
                         modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+
+            PreviewState.ProxyOn ->
+                CenteredColumn {
+                    Text(
+                        stringResource(R.string.preview_proxy),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
                     )
                 }
 

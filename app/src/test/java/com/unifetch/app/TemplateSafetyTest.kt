@@ -71,4 +71,25 @@ class TemplateSafetyTest {
             TemplateSafety.riskyOptions("# coding: utf-7\n+AC0ALQ-exec id"),
         )
     }
+
+    @Test
+    fun findsOptionsThatWriteFiles() {
+        assertEquals(
+            listOf("--print-to-file"),
+            TemplateSafety.riskyOptions("--print-to-file \"video:x = 1\" /data/x.py"),
+        )
+        assertEquals(listOf("--print-to-file"), TemplateSafety.riskyOptions("--print-to x y"))
+        assertEquals(listOf("--js-runtimes"), TemplateSafety.riskyOptions("--j node"))
+        assertEquals(listOf("--batch-file"), TemplateSafety.riskyOptions("-a /sdcard/list.txt"))
+        assertEquals(listOf("-o /data/x.py"), TemplateSafety.riskyOptions("-o /data/x.py"))
+        assertEquals(listOf("-o ../../x"), TemplateSafety.riskyOptions("--output=../../x"))
+        assertEquals(listOf("-P temp:/data"), TemplateSafety.riskyOptions("-P temp:/data"))
+        assertEquals(listOf("-o ~/x"), TemplateSafety.riskyOptions("-qo~/x"))
+    }
+
+    @Test
+    fun ordinaryDestinationsAreFine() {
+        assertTrue(TemplateSafety.riskyOptions("-o \"%(uploader)s/%(title)s.%(ext)s\"").isEmpty())
+        assertTrue(TemplateSafety.riskyOptions("--print title --paths subtitle:subs").isEmpty())
+    }
 }

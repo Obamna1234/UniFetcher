@@ -2,7 +2,8 @@ package com.unifetch.app.util
 
 /**
  * Security (F2, CWE-88): a command template is passed to yt-dlp as-is, and some yt-dlp options can
- * run other programs. Templates the user types are their own business; templates imported from
+ * run other programs or write files anywhere the app can (a written file can be run later, for
+ * example as a yt-dlp plugin). Templates the user types are their own business; templates imported from
  * someone else are checked so the user can be warned before importing them.
  *
  * The template is given to yt-dlp as a config file, which yt-dlp splits into words the way a Unix
@@ -12,7 +13,7 @@ package com.unifetch.app.util
  * Pure logic with no Android code, so it can be unit-tested.
  */
 object TemplateSafety {
-    /** yt-dlp options that can run programs or load code. */
+    /** yt-dlp options that can run programs, load code or write to a chosen file. */
     private val risky =
         listOf(
             "--exec",
@@ -31,12 +32,24 @@ object TemplateSafety {
             "--update-to",
             "--config-location",
             "--config-locations",
+            "--print-to-file", // writes any text to any file
+            "--postprocessor-args",
+            "--ppa",
+            "--load-info-json",
+            "--batch-file",
+            "--cookies",
+            "--cache-dir",
+            "--netrc-location",
+            "--enable-file-urls",
         )
 
     /** Real options that are also the start of a risky one. */
-    private val harmless = setOf("--netrc", "--update")
+    private val harmless = setOf("--netrc", "--update", "--print")
 
     private const val SPACES = " \t\r\n"
+
+    /** Short options that take no value, so another short option can follow in the same word. */
+    private const val SHORT_FLAGS = "46CFJUceghijknqsvwx"
 
     /**
      * The risky options found in [template] (empty if none). yt-dlp accepts shortened option names
@@ -44,14 +57,56 @@ object TemplateSafety {
      */
     fun riskyOptions(template: String): List<String> {
         val text = template.removePrefix("\uFEFF")
-        val options =
-            words(text)
-                .map { it.substringBefore('=').lowercase() }
-                .filter { it.startsWith("--") && it.length >= 4 && it !in harmless }
-                .mapNotNull { word ->
-                    risky.firstOrNull { it == word } ?: risky.firstOrNull { it.startsWith(word) }
+        val words = words(text)
+        val options = words.mapNotNull { longOption(it) }
+        return (listOfNotNull(otherEncoding(text)) + options + shortOptions(words)).distinct()
+    }
+
+    private fun longOption(word: String): String? {
+        val name = word.substringBefore('=').lowercase()
+        if (!name.startsWith("--") || name.length < 3 || name in harmless) return null
+        return risky.firstOrNull { it == name } ?: risky.firstOrNull { it.startsWith(name) }
+    }
+
+    /**
+     * `-a` (a batch file), and `-o` / `-P` when they point outside the download folder. Also the
+     * long forms `--output` / `--paths` of the last two.
+     */
+    private fun shortOptions(words: List<String>): List<String> =
+        words.indices.mapNotNull { i ->
+            val word = words[i]
+            val next = words.getOrNull(i + 1).orEmpty()
+            if (word.startsWith("--")) {
+                val name = word.substringBefore('=')
+                val option =
+                    when {
+                        name.length >= 4 && "--output".startsWith(name) -> "-o"
+                        name.length >= 4 && "--paths".startsWith(name) -> "-P"
+                        else -> return@mapNotNull null
+                    }
+                val value = if ('=' in word) word.substringAfter('=') else next
+                if (leavesFolder(value)) "$option $value" else null
+            } else if (word.startsWith("-")) {
+                val at = (1 until word.length).firstOrNull { word[it] !in SHORT_FLAGS }
+                when (val option = at?.let { word[it] }) {
+                    'a' -> "--batch-file"
+                    'o', 'P' -> {
+                        val value = word.substring(at + 1).ifEmpty { next }
+                        if (leavesFolder(value)) "-$option $value" else null
+                    }
+                    else -> null
                 }
-        return (listOfNotNull(otherEncoding(text)) + options).distinct()
+            } else null
+        }
+
+    /** True for a destination that isn't simply inside the download folder. */
+    private fun leavesFolder(value: String): Boolean {
+        // yt-dlp allows a "type:" in front, as in -o "subtitle:%(title)s" or -P "temp:/x"
+        val path = value.replaceFirst(Regex("^[a-z_]+:"), "")
+        return path.startsWith("/") ||
+            path.startsWith("~") ||
+            '$' in path ||
+            ".." in path.split('/')
     }
 
     /**

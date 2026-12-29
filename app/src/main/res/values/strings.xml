@@ -100,8 +100,8 @@
     <string name="menu_resume_canceled">Resume stopped</string>
     <string name="menu_retry_failed">Retry failed</string>
     <string name="menu_clear_finished">Clear finished from list</string>
-    <string name="template_import_risky_title">This template can run programs</string>
-    <string name="template_import_risky_msg">It contains %1$s, which can run programs on your phone. Only import it if you trust whoever sent it.</string>
+    <string name="template_import_risky_title">This template can run programs or change files</string>
+    <string name="template_import_risky_msg">It contains %1$s, which can run programs or change files on your phone. Only import it if you trust whoever sent it.</string>
     <string name="template_import_anyway">Import anyway</string>
     <string name="aria2_paused_security">Paused for safety until yt-dlp updates to 2026.06.09 or newer. Downloads still work without it, and it turns back on by itself.</string>
     <string name="video_finder">Video finder</string>
@@ -651,6 +651,7 @@
 
     <!-- Preview before download -->
     <string name="preview">Preview</string>
+    <string name="preview_proxy">Preview is off while a proxy is set, because the video player can\'t use it. Downloading still goes through your proxy.</string>
     <string name="preview_loading">Getting the video…</string>
     <string name="preview_cant">Can\'t preview this one, but you can download it.</string>
     <string name="preview_play_failed">The video stopped loading. Check your connection and try again.</string>
