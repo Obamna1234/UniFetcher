@@ -200,6 +200,17 @@ PY
   files="$(adb shell ls -R /sdcard/Download 2>&1 | tr -d '\r' | head -n 20 | tr '\n' ' ')"
   adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
   lines="$(grep -E "DownloadUtil|DownloaderV2|YoutubeDL|yt-dlp|QuickDownload|SiteSessions|StreamFinder" "$OUT/logcat.txt" | tail -n 12)"
+  # The reason, in the job's own log: the app's log lines (only test addresses are used here) and
+  # what its main screen says about the failed download
+  echo "----- app log for the failed $name download -----"
+  grep -E -A4 "YtdlpUpdateManager|DownloaderV2|DownloadUtil|YoutubeDL|QuickDownload|SiteSessions|StreamFinder|CertPath|SSL" "$OUT/logcat.txt" | grep -v -E " art +:|WindowManager" | tail -n 80
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+  sleep 8
+  if adb shell uiautomator dump /sdcard/ui3.xml > /dev/null 2>&1 && adb pull /sdcard/ui3.xml "$OUT/ui-main-$name.xml" > /dev/null 2>&1; then
+    echo "----- main screen after the failed $name download -----"
+    grep -o -E '(text|content-desc)="[^"]+"' "$OUT/ui-main-$name.xml" | head -n 60
+  fi
+  screenshot "main-$name"
   note warning "Download test details ($name)" "Tapped Download: $tapped. Screen before: $texts. Screen after: $texts2. Files: $files. Log: $lines"
   return 1
 }

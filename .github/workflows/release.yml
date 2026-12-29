@@ -54,7 +54,13 @@ jobs:
         env:
           # Only real releases take their version from the tag.
           APP_VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-        run: ./gradlew assembleGenericRelease -PappVersion="$APP_VERSION" --stacktrace
+        # Tried up to 3 times: the public library server sometimes answers "too many requests"
+        run: |
+          for try in 1 2 3; do
+            ./gradlew assembleGenericRelease -PappVersion="$APP_VERSION" --stacktrace && exit 0
+            [ "$try" = 3 ] || sleep $((try * 90))
+          done
+          exit 1
 
       - name: Remove signing key
         if: always()

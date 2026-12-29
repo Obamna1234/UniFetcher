@@ -73,7 +73,13 @@ jobs:
         run: bash .github/scripts/choose-signing-key.sh optional
 
       - name: Build release APK
-        run: ./gradlew assembleGenericRelease -PappVersion="${SMOKE_VERSION:-}" --stacktrace
+        # Tried up to 3 times: the public library server sometimes answers "too many requests"
+        run: |
+          for try in 1 2 3; do
+            ./gradlew assembleGenericRelease -PappVersion="${SMOKE_VERSION:-}" --stacktrace && exit 0
+            [ "$try" = 3 ] || sleep $((try * 90))
+          done
+          exit 1
 
       - name: Make and serve a test video
         run: |
