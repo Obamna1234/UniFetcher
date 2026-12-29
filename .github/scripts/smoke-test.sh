@@ -240,9 +240,15 @@ if download_test commons "https://commons.wikimedia.org/wiki/File:Example.ogg" "
     FAILED=1
   fi
 else
-  level=warning
-  [ "$STRICT_REAL" = "true" ] && level=error && FAILED=1
-  note "$level" "Real-site test" "Downloading a freely licensed file from Wikimedia Commons failed (the site may be down, or yt-dlp needs an update)."
+  # If the app itself says the site refused this machine (Wikimedia often blocks cloud servers),
+  # that isn't a fault in UniFetcher: warn only. The local download test above still has to pass.
+  if grep -q 'text="Blocked by site security"' "$OUT/ui-main-commons.xml" 2>/dev/null; then
+    note warning "Real-site test" "Wikimedia Commons refused this test machine (the app shows 'Blocked by site security'), so the real-site download wasn't checked."
+  else
+    level=warning
+    [ "$STRICT_REAL" = "true" ] && level=error && FAILED=1
+    note "$level" "Real-site test" "Downloading a freely licensed file from Wikimedia Commons failed (the site may be down, or yt-dlp needs an update)."
+  fi
 fi
 
 crash_lines
