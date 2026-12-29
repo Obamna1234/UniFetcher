@@ -657,7 +657,30 @@ public partial class DownloadService : IDisposable, IDownloadService
             _logger.LogWarning($"Could not prepare cookies for download ({download.Id}): {e.Message}");
             download.Options.CookieProfile = null;
         }
+        // While waiting, the download may have been stopped or the VPN may have dropped
+        if (!IsStillStarting(download))
+        {
+            return;
+        }
+        if (_vpn.ShouldPauseDownloads)
+        {
+            await PauseRunningForVpnAsync();
+            return;
+        }
         download.Start();
+        // Removed between the check and the start: don't leave yt-dlp running unseen
+        if (!IsStillStarting(download) && download.Status == DownloadStatus.Running)
+        {
+            download.Stop();
+        }
+    }
+
+    private bool IsStillStarting(Download download)
+    {
+        lock (_queueLock)
+        {
+            return _downloading.TryGetValue(download.Id, out var current) && current == download;
+        }
     }
 
     /// <summary>Puts an interrupted download back in the queue as a fresh item (partial files are kept, so yt-dlp continues where it stopped).</summary>
