@@ -69,8 +69,11 @@ object TemplateSafety {
     }
 
     /**
-     * `-a` (a batch file), and `-o` / `-P` when they point outside the download folder. Also the
-     * long forms `--output` / `--paths` of the last two.
+     * `-a` (a batch file), every `-P`, and an `-o` that names a folder. Also the long forms
+     * `--paths` and `--output`.
+     *
+     * No attempt is made to work out where a path ends up: yt-dlp fills in fields (which can be
+     * empty), ignores case and spaces in `TYPE:` prefixes, and expands variables.
      */
     private fun shortOptions(words: List<String>): List<String> =
         words.indices.mapNotNull { i ->
@@ -78,36 +81,28 @@ object TemplateSafety {
             val next = words.getOrNull(i + 1).orEmpty()
             if (word.startsWith("--")) {
                 val name = word.substringBefore('=')
-                val option =
-                    when {
-                        name.length >= 4 && "--output".startsWith(name) -> "-o"
-                        name.length >= 4 && "--paths".startsWith(name) -> "-P"
-                        else -> return@mapNotNull null
-                    }
                 val value = if ('=' in word) word.substringAfter('=') else next
-                if (leavesFolder(value)) "$option $value" else null
+                when {
+                    name.length >= 4 && "--paths".startsWith(name) -> "-P"
+                    name.length >= 4 && "--output".startsWith(name) -> output(value)
+                    else -> null
+                }
             } else if (word.startsWith("-")) {
                 val at = (1 until word.length).firstOrNull { word[it] !in SHORT_FLAGS }
-                when (val option = at?.let { word[it] }) {
+                when (at?.let { word[it] }) {
                     'a' -> "--batch-file"
-                    'o', 'P' -> {
-                        val value = word.substring(at + 1).ifEmpty { next }
-                        if (leavesFolder(value)) "-$option $value" else null
-                    }
+                    'P' -> "-P"
+                    'o' -> output(word.substring(at + 1).ifEmpty { next })
                     else -> null
                 }
             } else null
         }
 
-    /** True for a destination that isn't simply inside the download folder. */
-    private fun leavesFolder(value: String): Boolean {
-        // yt-dlp allows a "type:" in front, as in -o "subtitle:%(title)s" or -P "temp:/x"
-        val path = value.replaceFirst(Regex("^[a-z_]+:"), "")
-        return path.startsWith("/") ||
-            path.startsWith("~") ||
-            '$' in path ||
-            ".." in path.split('/')
-    }
+    /** A file name template is only harmless if it can't lead out of the download folder. */
+    private fun output(template: String): String? =
+        if (template.startsWith("~") || template.any { it == '/' || it == '\\' || it == '$' })
+            "-o $template"
+        else null
 
     /**
      * yt-dlp obeys a `# coding: …` first line, and in another encoding (UTF-7, say) plain-looking

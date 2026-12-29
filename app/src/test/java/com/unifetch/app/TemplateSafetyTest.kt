@@ -83,13 +83,24 @@ class TemplateSafetyTest {
         assertEquals(listOf("--batch-file"), TemplateSafety.riskyOptions("-a /sdcard/list.txt"))
         assertEquals(listOf("-o /data/x.py"), TemplateSafety.riskyOptions("-o /data/x.py"))
         assertEquals(listOf("-o ../../x"), TemplateSafety.riskyOptions("--output=../../x"))
-        assertEquals(listOf("-P temp:/data"), TemplateSafety.riskyOptions("-P temp:/data"))
         assertEquals(listOf("-o ~/x"), TemplateSafety.riskyOptions("-qo~/x"))
+        // An empty field makes this an absolute path
+        assertEquals(
+            listOf("-o %(zz|)s/data/x.py"),
+            TemplateSafety.riskyOptions("-o \"%(zz|)s/data/x.py\""),
+        )
+        assertEquals(
+            listOf("-o .%(zz|)s./x.py"),
+            TemplateSafety.riskyOptions("-o .%(zz|)s./x.py"),
+        )
+        for (paths in listOf("-P HOME:/data/x", "-P home,temp:/data/x", "-P \" /data/x\"", "--pat=x")) {
+            assertEquals(listOf("-P"), TemplateSafety.riskyOptions(paths))
+        }
     }
 
     @Test
-    fun ordinaryDestinationsAreFine() {
-        assertTrue(TemplateSafety.riskyOptions("-o \"%(uploader)s/%(title)s.%(ext)s\"").isEmpty())
-        assertTrue(TemplateSafety.riskyOptions("--print title --paths subtitle:subs").isEmpty())
+    fun ordinaryFileNamesAreFine() {
+        assertTrue(TemplateSafety.riskyOptions("-o \"%(uploader)s - %(title)s.%(ext)s\"").isEmpty())
+        assertTrue(TemplateSafety.riskyOptions("--print title -f best").isEmpty())
     }
 }
