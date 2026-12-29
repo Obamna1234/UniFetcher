@@ -1,10 +1,13 @@
 package com.unifetch.app.util
 
 /**
- * Security (F2, CWE-88): a command template is passed to yt-dlp as-is, and some yt-dlp options can
+ * Security (F2, CWE-88): a command template is passed to yt-dlp as-is, and many yt-dlp options can
  * run other programs or write files anywhere the app can (a written file can be run later, for
- * example as a yt-dlp plugin). Templates the user types are their own business; templates imported from
- * someone else are checked so the user can be warned before importing them.
+ * example as a yt-dlp plugin). Templates the user types are their own business; templates imported
+ * from someone else are checked so the user can be warned before importing them.
+ *
+ * The check lists what is known to be harmless and reports everything else: a list of dangerous
+ * options always missed some. A warning doesn't stop the import, so reporting too much is safe.
  *
  * The template is given to yt-dlp as a config file, which yt-dlp splits into words the way a Unix
  * shell does. It is split the same way here, so quotes or backslashes inside an option name
@@ -13,90 +16,77 @@ package com.unifetch.app.util
  * Pure logic with no Android code, so it can be unit-tested.
  */
 object TemplateSafety {
-    /** yt-dlp options that can run programs, load code or write to a chosen file. */
-    private val risky =
-        listOf(
-            "--exec",
-            "--exec-before-download",
-            "--netrc-cmd",
-            "--alias", // makes a new name for any option, including the ones here
-            "--external-downloader",
-            "--external-downloader-args",
-            "--downloader",
-            "--downloader-args",
-            "--use-postprocessor",
-            "--plugin-dirs",
-            "--ffmpeg-location",
-            "--js-runtimes",
-            "--remote-components",
-            "--update-to",
-            "--config-location",
-            "--config-locations",
-            "--print-to-file", // writes any text to any file
-            "--postprocessor-args",
-            "--ppa",
-            "--load-info-json",
-            "--batch-file",
-            "--cookies",
-            "--cache-dir",
-            "--netrc-location",
-            "--enable-file-urls",
-        )
+    /**
+     * Long options that only choose what to download and how to process it. Only full names count:
+     * a shortened one is reported. Before adding one, check it can't run a program, load code or
+     * write to a chosen path, also indirectly (like `--parse-metadata`, which can move files).
+     */
+    private val harmless =
+        """
+        --format --format-sort --format-sort-force --prefer-free-formats --merge-output-format
+        --extract-audio --audio-format --audio-quality --remux-video --recode-video
+        --audio-multistreams --video-multistreams
+        --embed-subs --embed-thumbnail --embed-metadata --add-metadata --embed-chapters
+        --add-chapters --embed-info-json --no-embed-subs --no-embed-thumbnail --no-embed-metadata
+        --write-subs --write-auto-subs --write-auto-sub --sub-langs --sub-lang --sub-format
+        --convert-subs --write-thumbnail --convert-thumbnails --write-info-json --write-description
+        --no-playlist --yes-playlist --playlist-items --playlist-start --playlist-end
+        --playlist-reverse --playlist-random --flat-playlist --max-downloads
+        --match-filters --date --dateafter --datebefore --age-limit --max-filesize --min-filesize
+        --restrict-filenames --windows-filenames --trim-filenames --mtime --no-mtime
+        --no-overwrites --force-overwrites --continue --no-continue --part --no-part
+        --limit-rate --retries --fragment-retries --concurrent-fragments --socket-timeout
+        --sleep-interval --max-sleep-interval --force-ipv4 --force-ipv6
+        --user-agent --referer --add-headers --add-header --extractor-args --geo-bypass
+        --sponsorblock-remove --sponsorblock-mark --split-chapters --remove-chapters
+        --download-sections --force-keyframes-at-cuts --live-from-start --wait-for-video
+        --hls-use-mpegts --preset-alias
+        --newline --no-warnings --ignore-errors --no-abort-on-error --quiet --verbose
+        --progress --no-progress --simulate --print --list-formats --no-exec
+        """
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+            .toSet()
 
-    /** Real options that are also the start of a risky one. */
-    private val harmless = setOf("--netrc", "--update", "--print")
+    /** Harmless short options that take no value, so another one can follow in the same word. */
+    private const val SHORT_FLAGS = "46Fciqsvwx"
+
+    /** Harmless short options that take a value (the rest of the word, or the next word). */
+    private const val SHORT_WITH_VALUE = "INORSfrt"
 
     private const val SPACES = " \t\r\n"
 
-    /** Short options that take no value, so another short option can follow in the same word. */
-    private const val SHORT_FLAGS = "46CFJUceghijknqsvwx"
-
-    /**
-     * The risky options found in [template] (empty if none). yt-dlp accepts shortened option names
-     * (like `--exec-bef`) and `--option=value`, so both are caught.
-     */
+    /** The options in [template] that aren't known to be harmless (empty if none). */
     fun riskyOptions(template: String): List<String> {
         val text = template.removePrefix("\uFEFF")
         val words = words(text)
-        val options = words.mapNotNull { longOption(it) }
-        return (listOfNotNull(otherEncoding(text)) + options + shortOptions(words)).distinct()
+        val options =
+            words.indices.mapNotNull { i -> check(words[i], words.getOrNull(i + 1).orEmpty()) }
+        return (listOfNotNull(otherEncoding(text)) + options).distinct()
     }
 
-    private fun longOption(word: String): String? {
-        val name = word.substringBefore('=').lowercase()
-        if (!name.startsWith("--") || name.length < 3 || name in harmless) return null
-        return risky.firstOrNull { it == name } ?: risky.firstOrNull { it.startsWith(name) }
-    }
-
-    /**
-     * `-a` (a batch file), every `-P`, and an `-o` that names a folder. Also the long forms
-     * `--paths` and `--output`.
-     *
-     * No attempt is made to work out where a path ends up: yt-dlp fills in fields (which can be
-     * empty), ignores case and spaces in `TYPE:` prefixes, and expands variables.
-     */
-    private fun shortOptions(words: List<String>): List<String> =
-        words.indices.mapNotNull { i ->
-            val word = words[i]
-            val next = words.getOrNull(i + 1).orEmpty()
-            if (word.startsWith("--")) {
-                val name = word.substringBefore('=')
-                val value = if ('=' in word) word.substringAfter('=') else next
-                when {
-                    name.length >= 4 && "--paths".startsWith(name) -> "-P"
-                    name.length >= 4 && "--output".startsWith(name) -> output(value)
-                    else -> null
-                }
-            } else if (word.startsWith("-")) {
-                val at = (1 until word.length).firstOrNull { word[it] !in SHORT_FLAGS }
-                when (at?.let { word[it] }) {
-                    'a' -> "--batch-file"
-                    'P' -> "-P"
-                    'o' -> output(word.substring(at + 1).ifEmpty { next })
-                    else -> null
-                }
-            } else null
+    /** What to report for [word] (followed by [next]), or null if it's fine. */
+    private fun check(word: String, next: String): String? {
+        if (word.startsWith("--")) {
+            val name = word.substringBefore('=')
+            val value = if ('=' in word) word.substringAfter('=') else next
+            return when {
+                word == "--" || name in harmless -> null
+                name == "--output" -> output(value)
+                else -> name
+            }
         }
+        if (!word.startsWith("-") || word == "-") return null // a value or an address
+        for (at in 1 until word.length) {
+            when (val option = word[at]) {
+                in SHORT_FLAGS -> continue
+                in SHORT_WITH_VALUE -> return null
+                'o' -> return output(word.substring(at + 1).ifEmpty { next })
+                else -> return "-$option"
+            }
+        }
+        return null
+    }
 
     /** A file name template is only harmless if it can't lead out of the download folder. */
     private fun output(template: String): String? =
