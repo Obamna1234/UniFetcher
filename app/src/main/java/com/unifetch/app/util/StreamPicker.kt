@@ -94,6 +94,23 @@ object StreamPicker {
         return isLocalBytes(bytes)
     }
 
+    /**
+     * True if the link's host name leads to this device or the home network. Looks the name up, so call it
+     * from a background thread. A name that can't be looked up is left to fail on its own.
+     */
+    fun resolvesToLocal(
+        url: String,
+        lookup: (String) -> List<java.net.InetAddress> = {
+            java.net.InetAddress.getAllByName(it).toList()
+        },
+    ): Boolean {
+        if (isLocalAddress(url)) return true
+        val host =
+            runCatching { java.net.URI(url.substringBefore('?').substringBefore('#')).host }.getOrNull()
+                ?: url.substringAfter("://").substringBefore('/').substringAfterLast('@').substringBefore(':')
+        return runCatching { lookup(host).any { isLocalAddress(it) } }.getOrDefault(false)
+    }
+
     /** True if this resolved address is on this device or a private/special-use network. */
     fun isLocalAddress(address: java.net.InetAddress): Boolean =
         address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||

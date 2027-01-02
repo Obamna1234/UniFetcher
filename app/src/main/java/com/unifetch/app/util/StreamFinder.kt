@@ -74,10 +74,10 @@ object StreamFinder {
      * null if no video stream was seen. A stream the user found by pressing play is used first.
      */
     fun find(pageUrl: String): Found? {
-        rememberedFor(pageUrl)?.let {
-            return it
-        }
         if (Looper.myLooper() == Looper.getMainLooper()) return null
+        rememberedFor(pageUrl)?.let {
+            return it.takeUnless { found -> StreamPicker.resolvesToLocal(found.candidate.url) }
+        }
         return runBlocking { look(pageUrl) }
     }
 
@@ -156,7 +156,10 @@ object StreamFinder {
                 destroy()
             }
             CookieManager.getInstance().flush()
-            val best = StreamPicker.pick(seen)
+            val best =
+                withContext(Dispatchers.IO) {
+                    StreamPicker.pick(seen.filterNot { StreamPicker.resolvesToLocal(it.url) })
+                }
             Log.i(TAG, "looked at the page: ${seen.size} video requests, picked ${best?.let(StreamPicker::describe)}")
             best?.let { Found(it, title?.takeIf { t -> t.isNotBlank() }) }
         }

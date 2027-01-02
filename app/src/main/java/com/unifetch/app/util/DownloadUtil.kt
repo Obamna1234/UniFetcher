@@ -994,6 +994,14 @@ object DownloadUtil {
 
                     addOption("-o", outputBuilder.append(output).toString())
 
+                    // The exact files this download produces, to check them when it finishes.
+                    val finished = File(tempDir, FINISHED_FILES)
+                    finished.parentFile?.mkdirs()
+                    finished.delete()
+                    addCommands(
+                        listOf("--print-to-file", "after_move:%(filepath)s", finished.absolutePath)
+                    )
+
                     for (s in request.buildCommand()) Log.d(TAG, s)
                 }
                 .runCatching {
@@ -1075,7 +1083,8 @@ object DownloadUtil {
         for (line in lines) {
             val index = line.substringBefore('\t').trim().toIntOrNull() ?: continue
             val file = File(line.substringAfter('\t').trim())
-            if (!file.isFile) continue
+            // Checked before it is moved; onFinishDownloading can only see the old address.
+            if (!file.isFile || MediaCheck.removeUnexpected(listOf(file.absolutePath)) > 0) continue
             val kind =
                 kinds.getOrNull(index - 1)?.let { runCatching { PageMedia.Kind.valueOf(it) }.getOrNull() }
                     ?: PageMedia.Kind.OTHER
@@ -1107,6 +1116,8 @@ object DownloadUtil {
         return mainFiles.takeIf { it.isNotEmpty() }
     }
 
+    private const val FINISHED_FILES = "unifetcher-files.txt"
+
     private fun onFinishDownloading(
         preferences: DownloadPreferences,
         videoInfo: VideoInfo,
@@ -1124,6 +1135,14 @@ object DownloadUtil {
                 }
 
             Log.d(TAG, "onFinishDownloading: $fileName")
+            val finished = File(tempDir, FINISHED_FILES)
+            val produced = runCatching { finished.readLines() }.getOrDefault(emptyList())
+            finished.delete()
+            // After "Everything on the page" the extras have moved, so check those where they are now.
+            if (MediaCheck.removeUnexpected(produced + mainFiles.orEmpty()) > 0) {
+                runCatching { tempDir.deleteRecursively() }
+                return Result.failure(Throwable(context.getString(R.string.unexpected_file_removed)))
+            }
             if (sdcard) {
                 moveFilesToSdcard(sdcardUri = sdcardUri, tempPath = tempDir)
                     .onSuccess {

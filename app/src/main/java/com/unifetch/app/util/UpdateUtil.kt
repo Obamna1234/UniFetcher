@@ -193,42 +193,71 @@ object UpdateUtil {
 
             Log.d(TAG, apkVersion.toString())
 
-            if (apkVersion >= release.name.toVersion()) {
-                return@withContext flow<DownloadStatus> {
-                    emit(DownloadStatus.Finished(context.getLatestApk()))
-                }
-            }
-
             val abiList = Build.SUPPORTED_ABIS
             val preferredArch = abiList.firstOrNull() ?: return@withContext emptyFlow()
 
-            val targetUrl =
-                release.assets
-                    ?.find {
-                        return@find it.name?.contains(preferredArch) ?: false
-                    }
-                    ?.browserDownloadUrl ?: return@withContext emptyFlow()
-            val request = Request.Builder().url(targetUrl).build()
+            val apkName =
+                UpdateRules.chooseApk(release.assets.orEmpty().mapNotNull { it.name }, preferredArch)
+                    ?: return@withContext emptyFlow()
+            val apk = release.assets?.find { it.name == apkName }
+            val url = apk?.browserDownloadUrl
+            val size = apk?.size?.toLong() ?: 0L
+            if (!UpdateRules.isAllowedApkUrl(url) || size !in 1..UpdateRules.MAX_APK_BYTES) {
+                Log.e(TAG, "Refusing to download the update: unexpected address or size")
+                return@withContext emptyFlow()
+            }
+
             try {
-                val response = client.newCall(request).execute()
+                val sha256 =
+                    publishedSha256(release, apkName) ?: return@withContext emptyFlow()
+                val file = context.getLatestApk()
+                // A copy downloaded earlier is used only if it is exactly the published file.
+                if (apkVersion >= release.name.toVersion() && UpdateRules.sha256(file) == sha256) {
+                    return@withContext flow<DownloadStatus> {
+                        emit(DownloadStatus.Finished(file))
+                    }
+                }
+                file.delete()
+                val response = client.newCall(Request.Builder().url(url!!).build()).execute()
+                if (!response.isSuccessful || !UpdateRules.isAllowedFinalUrl(response.request.url.toString())) {
+                    response.close()
+                    return@withContext emptyFlow()
+                }
                 val responseBody = response.body ?: return@withContext emptyFlow()
-                return@withContext responseBody.downloadFileWithProgress(context.getLatestApk())
+                return@withContext responseBody.downloadFileWithProgress(file, size, sha256)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
             emptyFlow()
         }
 
-    private fun ResponseBody.downloadFileWithProgress(saveFile: File): Flow<DownloadStatus> =
+    /** The SHA-256 the release publishes for [apkName], or null. */
+    private fun publishedSha256(release: Release, apkName: String): String? {
+        val url = release.assets?.find { it.name == UpdateRules.CHECKSUMS }?.browserDownloadUrl
+        if (url == null || !url.startsWith(UpdateRules.DOWNLOAD_PREFIX)) return null
+        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            if (!response.isSuccessful || !UpdateRules.isAllowedFinalUrl(response.request.url.toString())) {
+                return null
+            }
+            val bytes = java.io.ByteArrayOutputStream()
+            val input = response.body?.byteStream() ?: return null
+            UpdateRules.copyCapped(input, bytes, UpdateRules.MAX_CHECKSUM_BYTES)
+            return UpdateRules.sha256For(bytes.toString("UTF-8"), apkName)
+        }
+    }
+
+    private fun ResponseBody.downloadFileWithProgress(
+        saveFile: File,
+        size: Long,
+        sha256: String,
+    ): Flow<DownloadStatus> =
         flow {
                 emit(DownloadStatus.Progress(0))
 
-                var deleteFile = true
-
+                val part = File(saveFile.path + ".part")
                 try {
                     byteStream().use { inputStream ->
-                        saveFile.outputStream().use { outputStream ->
-                            val totalBytes = contentLength()
+                        part.outputStream().use { outputStream ->
                             val data = ByteArray(8_192)
                             var progressBytes = 0L
 
@@ -239,29 +268,25 @@ object UpdateUtil {
                                     break
                                 }
 
-                                outputStream.channel
-                                outputStream.write(data, 0, bytes)
                                 progressBytes += bytes
+                                if (progressBytes > size) throw Exception("too many bytes")
+                                outputStream.write(data, 0, bytes)
                                 emit(
                                     DownloadStatus.Progress(
-                                        percent = ((progressBytes * 100) / totalBytes).toInt()
+                                        percent = ((progressBytes * 100) / size).toInt()
                                     )
                                 )
                             }
 
-                            when {
-                                progressBytes < totalBytes -> throw Exception("missing bytes")
-                                progressBytes > totalBytes -> throw Exception("too many bytes")
-                                else -> deleteFile = false
-                            }
+                            if (progressBytes < size) throw Exception("missing bytes")
                         }
                     }
+                    if (UpdateRules.sha256(part) != sha256) throw Exception("checksum mismatch")
+                    if (!part.renameTo(saveFile)) throw Exception("couldn't save the update")
 
                     emit(DownloadStatus.Finished(saveFile))
                 } finally {
-                    if (deleteFile) {
-                        saveFile.delete()
-                    }
+                    part.delete()
                 }
             }
             .flowOn(Dispatchers.IO)

@@ -131,7 +131,7 @@ class PrivacyGuardTest {
         // caller, so there is nothing to pin; the called files are checked here too.
         val local = Regex("""uses:\s+\./\.github/workflows/[\w-]+\.yml\s*$""")
         val checked =
-            setOf("release.yml", "smoke-test.yml", "tag-on-main.yml", "win-release.yml", "win-build.yml")
+            setOf("release.yml", "smoke-test.yml", "tag-on-main.yml", "win-release.yml", "win-build.yml", "security-checks.yml")
         val problems =
             workflows()
                 .filter { it.name in checked }
@@ -146,11 +146,18 @@ class PrivacyGuardTest {
 
     @Test
     fun signingDetailsAreBlankedBeforeLaterStepsRun() {
-        for (name in listOf("release.yml", "smoke-test.yml")) {
+        for (name in listOf("release.yml")) {
             val t = File(repoRoot, ".github/workflows/$name").readText()
             val step = t.substringAfter("name: Remove signing key")
             assertTrue("$name must blank the password variables", "UNIFETCH_KEYSTORE_PASSWORD=" in step)
         }
+    }
+
+    @Test
+    fun theDailySmokeTestHasNoAccessToSecrets() {
+        val t = File(repoRoot, ".github/workflows/smoke-test.yml").readText()
+        assertFalse("secrets." in t)
+        assertFalse(Regex("""(?m)^\s*environment:""").containsMatchIn(t))
     }
 
     @Test
