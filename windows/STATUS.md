@@ -13,7 +13,7 @@ Base project: **Parabolic** by Nickvision (MIT, C# / WinUI 3, .NET 10). Internal
 | 2 | yt-dlp and ffmpeg updating, auto-retry | Done (build passing) |
 | 3 | Queue improvements, pause on connection loss, external drive, duplicate detection, quality preset, batch downloads | Done (build passing) |
 | 4 | Dedicated "UniFetcher" Firefox profile sessions, VPN handling | Done (build passing) |
-| 5 | Browser extension (native messaging, video detection, send all tabs; Firefox version unsigned) | Done (build passing) |
+| 5 | Browser extension | Removed (owner's decision, Jan 2027) |
 | 6 | Bulk import (paste, file, drag-and-drop, send all tabs, end report) | Done (build passing) |
 | 7 | Organising downloads, incognito, discreet notifications, clear history | Done (build passing) |
 
@@ -40,7 +40,6 @@ Next, in order: photos from Instagram/Facebook → Linux/macOS stage 1 (Avalonia
 - Parabolic's "Overwrite existing files" setting is forced off and hidden; aria2c settings are hidden.
 - Sessions: `FirefoxProfileService` (profile in `%APPDATA%\UniFetcher\FirefoxProfile`, registered as "UniFetcher" in profiles.ini) and `SiteSessionService` (table `unifetcher_sessions`). yt-dlp reads a private, checkpointed copy of the profile's cookies.sqlite via `--cookies-from-browser firefox:<copy>`, so the UniFetcher window doesn't need closing; it's closed only if the file can't be copied. Firefox session-only cookies aren't stored on disk, so they can't be used.
 - Parabolic's "Cookies from Browser" setting: `None` now means "UniFetcher profile".
-- Extension: one source in `extension/src` + two manifests; `scripts/build-extension.ps1` builds both. Chromium ID is fixed by the public `key` in `manifest.chrome.json` (`iofbbjgpimljhofeflakhkjknpelglob`); Firefox ID `unifetcher-extension@obamna1234.github.io`. Native host `com.unifetcher.host` = `UniFetcher.NativeHost` (AOT console app) → named pipe `UniFetcher.Inbox.<user>` → `InboxService`. Registration is per-user (HKCU) on every app start.
 - Bulk Import: `LinkImportParser` (formats), `BulkImportService` (tables `unifetcher_bulk_jobs` / `unifetcher_bulk_items`, background worker that keeps the download queue topped up one fetch at a time), `BulkImportWindow` (built in code). Bulk downloads are tagged with `DownloadOptions.BulkItemId`, are not added to Parabolic's crash recovery (Bulk Import resumes them itself), and report their final result through `IDownloadService.DownloadFinished`.
 - Downloads Library is `LibraryWindow` (built in code) over Parabolic's history table; it replaces Parabolic's History dialog in the View menu. Windows notifications use the Windows App SDK `AppNotificationManager` (`WindowsNotifier`).
 - Temporary files: `--paths temp:` is the download folder unless `TempFolder` is set (then `<TempFolder>\UniFetcher temp`). `QueueGuardService` pauses with `TempMissing` / `DriveFull` for it. Fetching info (no video data) still uses Windows' temp folder.
@@ -61,4 +60,4 @@ Next, in order: photos from Instagram/Facebook → Linux/macOS stage 1 (Avalonia
 - All 7 stages are built. For what comes next, see "Now" above.
 
 ## Waiting on you
-- Nothing. (Firefox extension signing was removed for good on 23 Nov 2026; the Firefox version still builds unsigned and nothing depends on it.)
+- Nothing. (Firefox extension signing was removed for good on 23 Nov 2026.)

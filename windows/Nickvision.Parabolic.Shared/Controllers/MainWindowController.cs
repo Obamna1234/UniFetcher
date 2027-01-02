@@ -37,7 +37,7 @@ public class MainWindowController
     private readonly IActionNeededService _actionNeeded;
     private DateTime _lastActionToast = DateTime.MinValue;
 
-    /// <summary>UniFetcher: links sent from the browser extension (raised on a background thread).</summary>
+    /// <summary>UniFetcher: the link UniFetcher was started with (raised on a background thread).</summary>
     public event EventHandler<LinksReceivedEventArgs>? LinksFromExtension;
 
     /// <summary>UniFetcher was started again while already open (raised on a background thread).</summary>

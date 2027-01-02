@@ -35,12 +35,12 @@ published without that.
 
 - [ ] Install the beta over your current version (phone and PC): settings and history still there?
 - [ ] Download one video, one audio file and a short playlist
-- [ ] Share a link from another app (phone) and use the browser extension (PC)
+- [ ] Share a link from another app (phone)
 - [ ] Turn Wi-Fi off mid-download, then back on
 - [ ] Then say "release it"
 
 ## Not tested automatically
 
 - Real Windows 10 and 11 desktops (the CI machines are Windows Server editions built on them).
-- Sites that need a login, and the browser extension in a real browser.
+- Sites that need a login.
 - Physical phones (the emulators run Android 7.0 and 15).

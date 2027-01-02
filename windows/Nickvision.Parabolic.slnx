@@ -15,5 +15,4 @@
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="UniFetcher.Tests/UniFetcher.Tests.csproj" />
-  <Project Path="UniFetcher.NativeHost/UniFetcher.NativeHost.csproj" />
 </Solution>

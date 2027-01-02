@@ -60,8 +60,6 @@ public interface IFirefoxProfileService
     /// <summary>Deletes UniFetcher's private copy of the profile's cookies.</summary>
     void ClearCookieSnapshot();
 
-    /// <summary>Adds the signed Send to UniFetcher extension (shipped with UniFetcher) to the UniFetcher profile, if present.</summary>
-    Task InstallExtensionAsync();
 }
 
 public class FirefoxProfileService : IFirefoxProfileService
@@ -98,8 +96,6 @@ public class FirefoxProfileService : IFirefoxProfileService
             user_pref("privacy.sanitize.sanitizeOnShutdown", false);
             user_pref("privacy.clearOnShutdown.cookies", false);
             user_pref("privacy.clearOnShutdown_v2.cookiesAndStorage", false);
-            // Let the Send to UniFetcher extension that UniFetcher puts in this profile run without a prompt
-            user_pref("extensions.autoDisableScopes", 0);
             """;
 
     public FirefoxProfileService(ILogger<FirefoxProfileService> logger, AppInfo appInfo)
@@ -214,23 +210,6 @@ public class FirefoxProfileService : IFirefoxProfileService
             _logger.LogError($"Could not open the UniFetcher Firefox profile: {e.Message}");
             return false;
         }
-    }
-
-    public async Task InstallExtensionAsync()
-    {
-        var source = Path.Combine(Desktop.System.Environment.ExecutingDirectory, "extension", "unifetcher-firefox.xpi");
-        if (!File.Exists(source) || !await EnsureProfileAsync())
-        {
-            return;
-        }
-        var target = Path.Combine(ProfileDirectory, "extensions", $"{InboxService.FirefoxExtensionId}.xpi");
-        if (File.Exists(target) && new FileInfo(target).Length == new FileInfo(source).Length && File.GetLastWriteTimeUtc(target) >= File.GetLastWriteTimeUtc(source))
-        {
-            return;
-        }
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Copy(source, target, true);
-        _logger.LogInformation("Added the Send to UniFetcher extension to the UniFetcher Firefox profile.");
     }
 
     public async Task<bool> OpenWindowAsync()

@@ -638,7 +638,7 @@ public sealed partial class MainWindow : Window
         progress.ProgressChanged -= UpdateProgress_Changed;
     }
 
-    /// <summary>UniFetcher: a page/link/video or all tabs sent from the browser extension.</summary>
+    /// <summary>UniFetcher: opens the link(s) UniFetcher was started with.</summary>
     private async Task Controller_LinksFromExtensionAsync(LinksReceivedEventArgs e)
     {
         Activate();

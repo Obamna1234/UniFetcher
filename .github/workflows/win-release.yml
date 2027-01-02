@@ -71,11 +71,9 @@ jobs:
           $pub = Get-ChildItem "${{ env.PROJECT_NAME }}\bin" -Recurse -Directory -Filter publish | Where-Object { $_.FullName -like "*win-${{ matrix.arch }}*" } | Select-Object -First 1
           if (-not $pub) { echo "::error title=Build::No publish folder for win-${{ matrix.arch }}"; exit 1 }
           echo "PUBLISH_DIR=$($pub.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          dotnet publish UniFetcher.NativeHost -c Release --runtime win-${{ matrix.arch }} -o $pub.FullName
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: "Package installer, portable zip and extensions"
+      - name: "Package installer and portable zip"
         shell: pwsh
-        run: scripts/package.ps1 -Arch ${{ matrix.arch }} -Version $env:TAG_NAME.TrimStart('v') -ExtensionVersion 0.0.${{ github.run_number }} -PublishDir $env:PUBLISH_DIR -OutDir out
+        run: scripts/package.ps1 -Arch ${{ matrix.arch }} -Version $env:TAG_NAME.TrimStart('v') -PublishDir $env:PUBLISH_DIR -OutDir out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: release-windows-${{ matrix.arch }}
@@ -108,7 +106,7 @@ jobs:
         run: |
           mkdir out
           cp x64/* out/
-          cp -n arm64/* out/ || true # the extension zips are built by both; keep one copy
+          cp -n arm64/* out/ || true
           (cd out && sha256sum -- *) > SHA256SUMS-Windows.txt
           cat SHA256SUMS-Windows.txt
           # The Android release workflow creates the release; wait briefly for it, then upload

@@ -569,13 +569,6 @@ public class PreferencesViewController
         set => _configurationService.TempFolder = value;
     }
 
-    public bool BrowserExtensionEnabled
-    {
-        get => _configurationService.Get("BrowserExtensionEnabled", false);
-
-        set => _configurationService.Set("BrowserExtensionEnabled", value);
-    }
-
     /// <summary>UniFetcher video finder: look for the video a page's player loads when yt-dlp can't read the page.</summary>
     public bool VideoFinder
     {

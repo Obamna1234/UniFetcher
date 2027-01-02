@@ -8,7 +8,7 @@ A personal, private video downloader for Windows, powered by [yt-dlp](https://gi
 
 ## Privacy
 
-- No analytics, crash reporting, telemetry, ads or tracking — in the app or the browser extension.
+- No analytics, crash reporting, telemetry, ads or tracking — in the app.
 - The only internet connections UniFetcher makes are: the sites you download from, the official yt-dlp and yt-dlp/FFmpeg-Builds GitHub releases (to keep them up to date), and this repository's Releases page (to check for UniFetcher updates).
 - Settings and history stay on your PC, in UniFetcher's own folder under your user profile (`%APPDATA%\UniFetcher`). Downloads go only to the folder you choose.
 
@@ -18,13 +18,12 @@ Working now (inherited from Parabolic):
 - Download video and audio from the thousands of sites yt-dlp supports
 - Choose quality, format, subtitles, and save folder; queue several downloads
 - Download history, playlists, and keeping yt-dlp up to date
-- Small browser extension for Brave, Chrome and Edge to send a page to UniFetcher (a Firefox version is included unsigned: Firefox only loads it temporarily, or in Developer Edition/Nightly with signature checks off; see HOW_TO.md)
 
 Being added (see [STATUS.md](STATUS.md) for progress):
-- Automatic yt-dlp/ffmpeg updates (Nightly by default) with retry and roll-back
+- Automatic yt-dlp/ffmpeg updates (Stable by default) with retry and roll-back
 - Polite queue with pause on connection loss and external hard drive support
 - A separate "UniFetcher" Firefox profile for site sessions, so nothing mixes with your main browser
-- "Send all tabs to UniFetcher" and bulk import of 150+ links, with a clear end report
+- Bulk import of 150+ links, with a clear end report
 - Quality rule: best up to 1080p, prefer at least 720p, never re-encode
 
 Not supported: DRM-protected sites (UniFetcher will say so clearly).
@@ -37,7 +36,7 @@ Not supported: DRM-protected sites (UniFetcher will say so clearly).
 
 Prefer not to install? Download the `Portable` zip, unzip it anywhere, and run `UniFetcher.bat`.
 
-Beginner guide for everything (installing, updating, the extension, VPN, external drives, reporting bugs, releasing): [HOW_TO.md](HOW_TO.md).
+Beginner guide for everything (installing, updating, VPN, external drives, reporting bugs, releasing): [HOW_TO.md](HOW_TO.md).
 
 ## Building
 

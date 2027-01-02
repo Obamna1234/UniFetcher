@@ -1,25 +1,16 @@
-# Builds the installer, the portable zip and the extension zips from an already-published app.
+# Builds the installer and the portable zip from an already-published app.
 # Usage: scripts/package.ps1 -Arch x64 -Version 1.0.0 -PublishDir <dotnet publish folder> -OutDir <folder>
 param(
     [Parameter(Mandatory = $true)][ValidateSet("x64", "arm64")][string]$Arch,
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$PublishDir,
-    [Parameter(Mandatory = $true)][string]$OutDir,
-    # Extension version (browsers need plain numbers); defaults to the app version
-    [string]$ExtensionVersion = ""
+    [Parameter(Mandatory = $true)][string]$OutDir
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $OutDir = [System.IO.Path]::GetFullPath($OutDir)
 $PublishDir = [System.IO.Path]::GetFullPath($PublishDir)
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-
-if (-not $ExtensionVersion) { $ExtensionVersion = ($Version -split "-")[0] }
-
-# 0. Browser extension: built from extension/src. Firefox signing (AMO) was dropped, so the Firefox
-#    version ships unsigned (see HOW_TO.md) and nothing is bundled into the app
-$extDir = Join-Path $env:RUNNER_TEMP "unifetcher-ext-$Arch"
-& (Join-Path $PSScriptRoot "build-extension.ps1") -Version $ExtensionVersion -OutDir $extDir
 
 # 1. Bundled programs (yt-dlp, ffmpeg, deno) go next to the installer script
 & (Join-Path $PSScriptRoot "fetch-tools.ps1") -Arch $Arch -OutDir (Join-Path $root "inno")
@@ -44,11 +35,5 @@ foreach ($tool in "yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe", "deno.exe") {
 }
 Set-Content -Path "$portable\UniFetcher.bat" -Value "@echo off`r`nstart `"`" `"%~dp0Release\UniFetcher.exe`" --portable" -NoNewline
 Compress-Archive -Path "$portable\*" -DestinationPath (Join-Path $OutDir "UniFetcher-$Version-Portable-$Arch.zip") -Force
-
-# 4. Browser extension packages (same for every architecture, so only built once with x64)
-if ($Arch -eq "x64") {
-    Compress-Archive -Path (Join-Path $extDir "firefox\*") -DestinationPath (Join-Path $OutDir "UniFetcher-Extension-$Version-Firefox-unsigned.zip") -Force
-    Compress-Archive -Path (Join-Path $extDir "chrome\*") -DestinationPath (Join-Path $OutDir "UniFetcher-Extension-$Version-Chrome-Brave-Edge.zip") -Force
-}
 
 Get-ChildItem $OutDir | Format-Table Name, Length

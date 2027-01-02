@@ -24,7 +24,7 @@ These apply to every Claude session that works in this repository.
 - Delete temporary branches once they are merged into `main`.
 
 ## UniFetcher specifics
-- This is the only UniFetcher repository: Android at the root, Windows and the browser extension in `windows/`, and any
+- This is the only UniFetcher repository: Android at the root, Windows in `windows/`, and any
   Linux or macOS versions later. Do not work in, push to or link to the old `UniFetcher-Windows` repository.
 - Secrets in the `release` environment: `UNIFETCH_NEW_KEYSTORE_BASE64`, `UNIFETCH_NEW_KEYSTORE_PASSWORD`,
   `UNIFETCH_NEW_KEY_ALIAS`. The old `UNIFETCH_KEYSTORE_*` / `UNIFETCH_KEY_*` key was exposed on 1 Nov 2026 and was deleted

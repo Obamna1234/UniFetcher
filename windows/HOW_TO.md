@@ -9,14 +9,13 @@ A plain-language guide. Sections marked *(coming soon)* describe features still 
 4. [Update UniFetcher](#update-unifetcher)
    - [yt-dlp and ffmpeg updates](#yt-dlp-and-ffmpeg-updates)
 5. [The UniFetcher Firefox profile](#the-unifetcher-firefox-profile)
-6. [Install the browser extension](#install-the-browser-extension)
-7. [Bulk Import (150+ links)](#bulk-import-150-links)
-8. [Using a VPN (PIA)](#using-a-vpn-pia)
-9. [Downloading to an external hard drive](#downloading-to-an-external-hard-drive)
+6. [Bulk Import (150+ links)](#bulk-import-150-links)
+7. [Using a VPN (PIA)](#using-a-vpn-pia)
+8. [Downloading to an external hard drive](#downloading-to-an-external-hard-drive)
    - [Your downloads, privacy and notifications](#your-downloads-privacy-and-notifications)
-10. [Copy an error log and report a bug](#copy-an-error-log-and-report-a-bug)
-11. [Release a new version](#release-a-new-version)
-12. [Test a build before releasing it](#test-a-build-before-releasing-it)
+9. [Copy an error log and report a bug](#copy-an-error-log-and-report-a-bug)
+10. [Release a new version](#release-a-new-version)
+11. [Test a build before releasing it](#test-a-build-before-releasing-it)
 
 ---
 
@@ -62,7 +61,7 @@ UniFetcher isn't code-signed (that needs a paid certificate), and every test bui
 
 **"Setup: Unable to execute file in the temporary directory … Error 5: Access is denied"** while installing means your antivirus was still scanning (or blocked) the installer. Wait for the scan to finish, then run the installer again. If it keeps happening, allow the installer in your antivirus first, or use the portable zip.
 
-What UniFetcher does, so you know what's normal: it downloads yt-dlp/ffmpeg updates from their official GitHub pages and runs them, opens its own Firefox profile when a site needs a session, and saves settings in `%APPDATA%\UniFetcher`. It doesn't register itself with your browsers unless you switch on **Settings → Downloader → Browser extension connection**.
+What UniFetcher does, so you know what's normal: it downloads yt-dlp/ffmpeg updates from their official GitHub pages and runs them, opens its own Firefox profile when a site needs a session, and saves settings in `%APPDATA%\UniFetcher`. It doesn't register itself with your browsers.
 
 ## Where your downloads are saved
 
@@ -92,7 +91,7 @@ Websites change often, and an old yt-dlp is the most common reason a download fa
 
 Settings → **User Interface** → **yt-dlp and ffmpeg**:
 - **Updates**: *Update automatically* (recommended), *Ask me first* (a bar with an **Update** button appears at the top of the window), or *Off*.
-- **yt-dlp channel**: *Nightly* (recommended, gets site fixes within a day), *Stable* (fewer, bigger releases), or *Master* (every single change; for testing).
+- **yt-dlp channel**: *Stable* (recommended), *Nightly* (gets site fixes within a day), or *Master* (every single change; for testing).
 - **Check now**, plus the versions in use and when they were last checked.
 - **Roll back to previous version**: if downloads started failing right after an update, press this to go back. UniFetcher won't reinstall that same version; it waits for the next one.
 
@@ -118,37 +117,11 @@ The window it opens is the UniFetcher profile even though it looks like normal F
 
 **Cookies from Browser** setting (same page): *UniFetcher profile (recommended)* is the default. The other choices (your main Firefox, Brave, Chrome, Edge) attach your normal browsing and logins to **every** download. Newer Brave/Chrome/Edge versions lock their cookies so yt-dlp often can't read them; if UniFetcher says it couldn't read them, switch back to the UniFetcher profile.
 
-## Install the browser extension
-
-The **Send to UniFetcher** extension adds:
-- a toolbar button: **Send this page to UniFetcher**, **Videos found on this page** (the button shows a number when it spots video files or streams), and **All tabs → This window / All windows** (sends every tab's link to Bulk Import);
-- right-click **Download with UniFetcher** on links and videos;
-- the shortcut **Alt+Shift+U** to send the current page.
-
-It sends only links — no cookies, no history — and only to UniFetcher on your own PC (through a small helper, `UniFetcher.NativeHost.exe`, that the browser starts; no internet involved). **Open UniFetcher once after installing or updating it**, so it can introduce the helper to your browsers.
-
-### In Firefox (limited: the extension isn't signed)
-Normal Firefox only installs extensions that Mozilla has signed, and UniFetcher's Firefox extension isn't signed (Firefox signing was dropped). So in Firefox you can only:
-- **Load it temporarily** (it's removed when Firefox closes): extract `UniFetcher-Extension-<version>-Firefox-unsigned.zip`, open `about:debugging` → **This Firefox** → **Load Temporary Add-on…**, and pick `manifest.json` in the extracted folder. Repeat after every Firefox restart.
-- Or use **Firefox Developer Edition** or **Nightly** with signature checks off: open `about:config`, set `xpinstall.signatures.required` to `false`, then **☰ → Add-ons and themes → ⚙ → Install Add-on From File…** and pick the zip.
-
-For everyday use, the **Brave, Chrome or Edge** version below is the one to use. (The UniFetcher Firefox profile used for site sessions works as before; it just doesn't get the button.)
-
-### In Brave, Chrome or Edge (optional)
-1. Download `UniFetcher-Extension-<version>-Chrome-Brave-Edge.zip` and extract it to a folder you'll keep (e.g. `Documents\UniFetcher Extension`). The browser loads it from there, so don't delete the folder.
-2. Go to `brave://extensions` (or `chrome://extensions`, `edge://extensions`).
-3. Turn on **Developer mode**.
-4. Click **Load unpacked** and choose the extracted folder.
-5. To update later: replace the folder's contents with the new zip and click the **⟳** reload button on the extension.
-
-Brave may show a "developer mode extensions" notice; that's expected for extensions you load yourself.
-
 ## Bulk Import (150+ links)
 
 Hand UniFetcher a long list once and let it work through it.
 
 **Getting the list in** (any of these):
-- In the browser: the extension's **All tabs → This window / All windows**.
 - In UniFetcher: **File → Bulk Import…** (Ctrl+B), then paste the links, or click **Import from file…**.
 - Drag an exported file onto the UniFetcher window.
 
@@ -159,7 +132,7 @@ Formats it understands by itself: links one per line or mixed into text (e.g. co
 - A PDF that's just a scan or photo of a page has no text in it, so links in it can't be read.
 - Getting the file onto your PC: email it to yourself, or save it in a cloud folder you can reach from both (e.g. OneDrive, Google Drive), or copy it over a USB cable.
 
-Exporting tabs without the extension:
+Exporting your open tabs:
 - **Firefox**: right-click any tab → **Select All Tabs**, right-click again → **Bookmark Tabs…** → save into a new folder. Then **Bookmarks → Manage Bookmarks** (Ctrl+Shift+O) → **Import and Backup → Export Bookmarks to HTML…**.
 - **Brave / Chrome / Edge**: **Ctrl+Shift+D** (bookmark all tabs) → new folder. Then open the bookmark manager (Ctrl+Shift+O) → **⋮** → **Export bookmarks**.
 - **From your Android phone**: in Firefox for Android, open the tabs view → **⋮ → Share all tabs**, send it to yourself (e.g. email), and paste the text into Bulk Import.
