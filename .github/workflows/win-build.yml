@@ -33,12 +33,15 @@ jobs:
       run:
         working-directory: windows
     env:
+      ARCH: ${{ matrix.arch }}
+      PLATFORM: ${{ matrix.platform }}
       GH_TOKEN: ${{ github.token }}
       VERSION: 0.0.${{ github.run_number }}-dev
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         with:
           submodules: recursive
+          persist-credentials: false
       - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e  # v2
         id: msys2
         with:
@@ -49,19 +52,21 @@ jobs:
           dotnet-version: '10.0.x'
       - name: "Set up tools"
         shell: pwsh
-        run: echo "${{ steps.msys2.outputs.msys2-location }}\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        run: echo "$env:MSYS2_ROOT\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: "Build app"
         shell: pwsh
         run: |
           $vsInstallPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           Import-Module "$vsInstallPath\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
           Enter-VsDevShell -VsInstallPath $vsInstallPath -SkipAutomaticLocation
-          dotnet restore ${{ env.PROJECT_NAME }} --runtime win-${{ matrix.arch }} /p:PublishReadyToRun=true
+          dotnet restore $env:PROJECT_NAME --runtime win-$env:ARCH /p:PublishReadyToRun=true
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          dotnet publish ${{ env.PROJECT_NAME }} -c Release --no-restore --runtime win-${{ matrix.arch }} /p:Platform=${{ matrix.platform }} /p:Version=$("${{ env.VERSION }}".Split('-')[0]) /p:InformationalVersion=${{ env.VERSION }}
+          dotnet publish $env:PROJECT_NAME -c Release --no-restore --runtime win-$env:ARCH /p:Platform=$env:PLATFORM /p:Version=$($env:VERSION.Split('-')[0]) /p:InformationalVersion=$env:VERSION
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          $pub = Get-ChildItem "${{ env.PROJECT_NAME }}\bin" -Recurse -Directory -Filter publish | Where-Object { $_.FullName -like "*win-${{ matrix.arch }}*" } | Select-Object -First 1
-          if (-not $pub) { echo "::error title=Build::No publish folder for win-${{ matrix.arch }}"; exit 1 }
+          $pub = Get-ChildItem "$env:PROJECT_NAME\bin" -Recurse -Directory -Filter publish | Where-Object { $_.FullName -like "*win-$env:ARCH*" } | Select-Object -First 1
+          if (-not $pub) { echo "::error title=Build::No publish folder for win-$env:ARCH"; exit 1 }
           echo "PUBLISH_DIR=$($pub.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: "Unit tests"
         if: matrix.arch == 'x64'
@@ -75,7 +80,7 @@ jobs:
           }
       - name: "Package installer and portable zip"
         shell: pwsh
-        run: scripts/package.ps1 -Arch ${{ matrix.arch }} -Version ${{ env.VERSION }} -PublishDir $env:PUBLISH_DIR -OutDir out
+        run: scripts/package.ps1 -Arch $env:ARCH -Version $env:VERSION -PublishDir $env:PUBLISH_DIR -OutDir out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: UniFetcher-Windows-${{ env.VERSION }}-${{ matrix.arch }}
@@ -102,10 +107,14 @@ jobs:
       run:
         working-directory: windows
     env:
+      ARCH: ${{ matrix.arch }}
+      PLATFORM: ${{ matrix.platform }}
       GH_TOKEN: ${{ github.token }}
       VERSION: 0.0.${{ github.run_number }}-dev
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
           name: UniFetcher-Windows-${{ env.VERSION }}-${{ matrix.arch }}
@@ -114,8 +123,8 @@ jobs:
         shell: pwsh
         run: |
           $setup = Get-ChildItem new -Filter "*Setup-${{ matrix.arch }}.exe" | Select-Object -First 1
-          if ('${{ github.event_name }}' -eq 'schedule') { scripts/smoke.ps1 -Arch ${{ matrix.arch }} -NewSetup $setup.FullName -StrictRealSite }
-          else { scripts/smoke.ps1 -Arch ${{ matrix.arch }} -NewSetup $setup.FullName }
+          if ('${{ github.event_name }}' -eq 'schedule') { scripts/smoke.ps1 -Arch $env:ARCH -NewSetup $setup.FullName -StrictRealSite }
+          else { scripts/smoke.ps1 -Arch $env:ARCH -NewSetup $setup.FullName }
           exit $LASTEXITCODE
       - name: "Upload logs"
         if: always()

@@ -1,0 +1,8 @@
+# Checked false positives: a secret's *name*, the extension's old public key, and a token in the upstream
+# Seal project's early history (not one of this project's).
+c255f3edd3430691407ff642ff4f2b58cc14dd7e:HOW_TO.md:generic-api-key:106
+d6559db2cc7ac0aa7a81c71ac93f4adcae5a97c7:HOW_TO.md:generic-api-key:115
+3b51e40849506b92ff14b724e0de0a63465428a7:windows/extension/manifest.chrome.json:generic-api-key:7
+e8c530bcb5425d28b0d073f2cdd4bce173368b07:app/src/main/java/com/junkfood/seal/util/SponsorUtil.kt:github-pat:13
+6c042d3c6c981756fce07ac58299b1ec3375f28b:app/src/main/java/com/junkfood/seal/util/SponsorUtil.kt:github-pat:14
+cec8dc3e4bf636fadd03d596cc2ee15d19583f9f:app/src/main/java/com/junkfood/seal/util/SponsorUtil.kt:github-pat:14

@@ -1,0 +1,27 @@
+# Update suggestions arrive as pull requests. The cooldown waits a while after a release, so a bad or
+# hijacked version is likely to be caught before it is suggested.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  - package-ecosystem: nuget
+    directories:
+      - "/windows/Nickvision.Parabolic.Shared"
+      - "/windows/Nickvision.Parabolic.WinUI"
+      - "/windows/UniFetcher.Tests"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

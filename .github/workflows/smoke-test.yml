@@ -1,7 +1,8 @@
 # Release gate for Android, on the oldest supported Android (7.0, API 24) and the newest (15, API 35):
 # updates over the last release keeping data, opens without crashing, and really downloads (a test
 # clip made here, and a freely licensed file from Wikimedia Commons), checking the files play and
-# weren't re-encoded. Tests the signed release build (the same kind of APK people install).
+# weren't re-encoded. Tests the release build, signed with a throwaway key made during the run: this
+# workflow has no access to any secret. The last release is re-signed with the same key for the update test.
 # Also runs every day, so a yt-dlp or site change that breaks downloads is caught without a push.
 name: Smoke test
 
@@ -22,9 +23,6 @@ permissions:
 jobs:
   smoke-test:
     name: Android ${{ matrix.api-level }}
-    # Security: uses the real signing key (for the update test), so only for main
-    if: github.ref == 'refs/heads/main'
-    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -34,6 +32,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6
@@ -48,6 +48,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6
         with:
           cache-provider: basic
+          cache-read-only: true
 
       - name: Get the last release (for the update test)
         env:
@@ -65,12 +66,16 @@ jobs:
           fi
           echo "LAST_APK=$(ls "$RUNNER_TEMP"/last/*-x86_64.apk 2>/dev/null | head -n 1)" >> "$GITHUB_ENV"
 
-      - name: Choose the signing key
-        env:
-          NEW_B64: ${{ secrets.UNIFETCH_NEW_KEYSTORE_BASE64 }}
-          NEW_PW: ${{ secrets.UNIFETCH_NEW_KEYSTORE_PASSWORD }}
-          NEW_ALIAS: ${{ secrets.UNIFETCH_NEW_KEY_ALIAS }}
-        run: bash .github/scripts/choose-signing-key.sh optional
+      - name: Make a throwaway signing key
+        run: |
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/test.jks" -storetype PKCS12 -alias test \
+            -keyalg RSA -keysize 2048 -validity 30 -dname "CN=UniFetcher test" -storepass test-only-123 -keypass test-only-123
+          { echo "UNIFETCH_KEYSTORE_FILE=$RUNNER_TEMP/test.jks"; echo "UNIFETCH_KEYSTORE_PASSWORD=test-only-123"
+            echo "UNIFETCH_KEY_ALIAS=test"; echo "UNIFETCH_KEY_PASSWORD=test-only-123"; } >> "$GITHUB_ENV"
+          if [ -n "$LAST_APK" ]; then
+            apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+            "$apksigner" sign --ks "$RUNNER_TEMP/test.jks" --ks-key-alias test --ks-pass pass:test-only-123 --key-pass pass:test-only-123 "$LAST_APK"
+          fi
 
       - name: Build release APK
         # Tried up to 3 times: the public library server sometimes answers "too many requests"
@@ -90,15 +95,6 @@ jobs:
           (cd "$RUNNER_TEMP/serve" && nohup python3 -m http.server 8000 > "$RUNNER_TEMP/http.log" 2>&1 &)
           sleep 2
           curl -sfI http://127.0.0.1:8000/unifetcher-smoke-test.mp4 | head -n 1
-
-      - name: Remove signing key
-        if: always()
-        run: |
-          # The Gradle background process still holds the signing details: stop it
-          ./gradlew --stop || true
-          rm -f "$RUNNER_TEMP/unifetch.jks"
-          # Later steps (third-party actions) must not see the signing details either
-          { echo "UNIFETCH_KEYSTORE_FILE="; echo "UNIFETCH_KEYSTORE_PASSWORD="; echo "UNIFETCH_KEY_ALIAS="; echo "UNIFETCH_KEY_PASSWORD="; } >> "$GITHUB_ENV"
 
       - name: Enable hardware acceleration for the emulator
         run: |
