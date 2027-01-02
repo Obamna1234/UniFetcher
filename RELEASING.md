@@ -15,7 +15,7 @@ published without that.
    - Windows Server 2022 (Windows 10 based), Server 2025 (Windows 11 based) and Windows 11 ARM:
      update over the last release (settings kept), open/close three times, download with the
      bundled yt-dlp and ffmpeg, uninstall (the Downloads folder untouched).
-3. **yt-dlp updates**: the apps check nightly builds, retry after an update when a site breaks, and
+3. **yt-dlp updates**: the apps use stable builds, retry after an update when a site breaks, and
    can roll back a broken update.
 4. **Security and privacy review** of everything changed since the last release, including anything
    merged from Seal or Parabolic: only the documented connections, nothing written outside the
@@ -30,6 +30,17 @@ published without that.
    main; the Release request needs the Android build, Windows build and Android smoke test to have
    passed on its commit; and the Windows release runs the Windows tests again before uploading.
    Windows downloads are listed in `SHA256SUMS-Windows.txt` on the release.
+
+## Signing the Windows update (once a key exists)
+
+The Windows app can require a second signature on its updates, made with a key that stays with the owner
+and is never stored on GitHub. It is switched on by putting the **public** key in
+`windows/Nickvision.Parabolic.Shared/Helpers/UpdateSignature.cs`.
+
+1. Once: `pip install cryptography`, then `python tools/sign_windows_release.py new-key <file on a USB stick>`.
+2. After each release: `python tools/sign_windows_release.py sign <file> <tag>`, then attach the
+   `UniFetcher-update-signatures.json` it writes to that release on GitHub. Without it the app won't
+   install the update.
 
 ## Owner's check on the beta
 

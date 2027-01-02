@@ -4,6 +4,11 @@ All notable changes to UniFetcher (called UniFetch before v0.1.2) are listed her
 
 ## Unreleased
 
+- **Stricter checks on downloads and updates.** A downloaded file that isn't the kind you asked for is removed,
+  the Windows app only opens media files, and updates are checked more carefully.
+- **yt-dlp uses the stable channel by default.** Your own choice in Settings is kept.
+- **The browser extension is gone**, along with its switch in the Windows settings.
+
 ## v0.1.11-beta.1 - 2026-12-16
 
 - **Preview before download.** A new **Preview** button on the download screen plays the video straight from
