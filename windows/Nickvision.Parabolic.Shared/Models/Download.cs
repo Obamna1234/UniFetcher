@@ -223,7 +223,13 @@ public partial class Download : IDisposable
                 if (!string.IsNullOrEmpty(finalPath) && File.Exists(finalPath))
                 {
                     FilePath = finalPath;
-                    if (_removeSourceData)
+                    if (!MediaSafety.IsExpected(finalPath))
+                    {
+                        File.Delete(finalPath);
+                        _logBuilder.AppendLine(_translationService?._("The downloaded file wasn't audio or video, so it was removed.") ?? "The downloaded file wasn't audio or video, so it was removed.");
+                        Status = DownloadStatus.Error;
+                    }
+                    else if (_removeSourceData)
                     {
                         var track = new Track(FilePath);
                         track.Comment = string.Empty;

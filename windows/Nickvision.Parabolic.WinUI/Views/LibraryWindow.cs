@@ -1,3 +1,4 @@
+using Nickvision.Parabolic.Shared.Helpers;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -166,7 +167,9 @@ public sealed class LibraryWindow : Window
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         panel.Children.Add(IconButton("", _t._("Open file"), entry.Exists, () =>
         {
-            Process.Start(new ProcessStartInfo(entry.Path) { UseShellExecute = true });
+            Process.Start(MediaSafety.CanOpen(entry.Path)
+                ? new ProcessStartInfo(entry.Path) { UseShellExecute = true }
+                : new ProcessStartInfo("explorer.exe", $"/select,\"{entry.Path}\"") { UseShellExecute = true });
             return Task.CompletedTask;
         }));
         panel.Children.Add(IconButton("", _t._("Show in folder"), entry.Exists, () =>

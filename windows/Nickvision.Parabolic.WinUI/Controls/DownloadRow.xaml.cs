@@ -287,6 +287,11 @@ public sealed partial class DownloadRow : UserControl
 
     private async void Play(object sender, RoutedEventArgs e)
     {
+        if (!MediaSafety.CanOpen(_path))
+        {
+            OpenFolder(sender, e);
+            return;
+        }
         try
         {
             using var _ = Process.Start(new ProcessStartInfo()

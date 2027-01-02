@@ -5,6 +5,7 @@ using Nickvision.Desktop.Network;
 using Nickvision.Parabolic.Shared.Helpers;
 using Nickvision.Parabolic.Shared.Models;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -33,6 +34,8 @@ namespace Nickvision.Parabolic.Shared.Services;
 public partial class ToolUpdateService : IToolUpdateService, IDisposable
 {
     public const string Bundled = "bundled";
+    /// <summary>Downloaded copies of yt-dlp older than this are never used.</summary>
+    public const string MinimumYtdlpVersion = "2026.06.09";
     private static readonly TimeSpan FetchCheckInterval = TimeSpan.FromHours(6);
     // FFmpeg-Builds publishes a new "latest" every day; ~100 MB a day would be wasteful, so ffmpeg is refreshed weekly at most.
     private static readonly TimeSpan FfmpegMinAge = TimeSpan.FromDays(7);
@@ -44,6 +47,7 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
     private readonly string _toolsRoot;
     private string? _ytdlpVersionCache;
     private string? _ytdlpVersionCachePath;
+    private readonly ConcurrentDictionary<string, (DateTime, long)> _verified = new();
 
     public event EventHandler<ToolUpdateResult>? UpdateFound;
 
@@ -72,11 +76,11 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
             if (active != Bundled)
             {
                 var path = Path.Combine(_toolsRoot, "yt-dlp", active, "yt-dlp.exe");
-                if (File.Exists(path))
+                if (File.Exists(path) && CompareYtdlpVersions(active, MinimumYtdlpVersion) >= 0 && IsUnchanged("yt-dlp", active, path))
                 {
                     return path;
                 }
-                _logger.LogWarning($"Installed yt-dlp {active} is missing, using the bundled copy.");
+                _logger.LogWarning($"Installed yt-dlp {active} can't be used, using the bundled copy.");
                 _configurationService.YtdlpActiveVersion = Bundled;
             }
             return BundledPath("yt-dlp");
@@ -91,11 +95,12 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
             if (active != Bundled)
             {
                 var path = Path.Combine(_toolsRoot, "ffmpeg", active, "ffmpeg.exe");
-                if (File.Exists(path) && File.Exists(Path.Combine(_toolsRoot, "ffmpeg", active, "ffprobe.exe")))
+                var probe = Path.Combine(_toolsRoot, "ffmpeg", active, "ffprobe.exe");
+                if (File.Exists(path) && File.Exists(probe) && IsUnchanged("ffmpeg", active, path) && IsUnchanged("ffprobe", active, probe))
                 {
                     return path;
                 }
-                _logger.LogWarning($"Installed ffmpeg {active} is missing, using the bundled copy.");
+                _logger.LogWarning($"Installed ffmpeg {active} can't be used, using the bundled copy.");
                 _configurationService.FfmpegActiveVersion = Bundled;
             }
             return BundledPath("ffmpeg");
@@ -346,6 +351,7 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
             throw new InvalidOperationException("The downloaded yt-dlp did not start");
         }
         ReplaceDirectory(tmp, dir);
+        Remember("yt-dlp", SafeName(version), Path.Combine(dir, "yt-dlp.exe"));
         var previous = _configurationService.YtdlpActiveVersion;
         _configurationService.YtdlpPreviousVersion = previous;
         _configurationService.YtdlpActiveVersion = SafeName(version);
@@ -376,12 +382,54 @@ public partial class ToolUpdateService : IToolUpdateService, IDisposable
             throw new InvalidOperationException("The downloaded ffmpeg did not start");
         }
         ReplaceDirectory(tmp, dir);
+        Remember("ffmpeg", stamp, Path.Combine(dir, "ffmpeg.exe"));
+        Remember("ffprobe", stamp, Path.Combine(dir, "ffprobe.exe"));
         var previous = _configurationService.FfmpegActiveVersion;
         _configurationService.FfmpegPreviousVersion = previous;
         _configurationService.FfmpegActiveVersion = stamp;
         _configurationService.FfmpegInstalledAt = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
         _logger.LogInformation($"Installed ffmpeg build {stamp} (previous: {previous}).");
         CleanUp();
+    }
+
+    // The hash of each installed tool is kept in UniFetcher's settings, not in the tools folder, and checked before use.
+    private static string HashKey(string tool, string version) => $"ToolSha256/{tool}/{version}";
+
+    private void Remember(string tool, string version, string path)
+    {
+        _configurationService.Set(HashKey(tool, version), HashOf(path));
+        _verified.TryRemove(path, out _);
+    }
+
+    private bool IsUnchanged(string tool, string version, string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            var stamp = (info.LastWriteTimeUtc, info.Length);
+            if (_verified.TryGetValue(path, out var seen) && seen == stamp)
+            {
+                return true;
+            }
+            var expected = _configurationService.Get(HashKey(tool, version), string.Empty);
+            if (expected.Length == 0 || !expected.Equals(HashOf(path), StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            _verified[path] = stamp;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning($"Could not check {path}: {e.Message}");
+            return false;
+        }
+    }
+
+    private static string HashOf(string path)
+    {
+        using var file = File.OpenRead(path);
+        return Convert.ToHexStringLower(SHA256.HashData(file));
     }
 
     /// <summary>Downloads an asset and checks its SHA-256 against GitHub's digest or the release's checksum file. Refuses unverified files.</summary>

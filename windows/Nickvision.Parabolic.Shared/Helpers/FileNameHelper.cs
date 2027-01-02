@@ -13,6 +13,7 @@ public static class FileNameHelper
     /// <param name="reserved">Names already given to other downloads in the same batch (case-insensitive, full paths without extension). Updated.</param>
     public static string UniqueName(string folder, string name, ISet<string>? reserved = null)
     {
+        name = MediaSafety.SafeName(name);
         var candidate = name;
         for (var i = 1; i < 10000; i++)
         {

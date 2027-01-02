@@ -1,4 +1,5 @@
-﻿using Microsoft.UI.Xaml;
+﻿using Nickvision.Parabolic.Shared.Helpers;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Nickvision.Desktop.Globalization;
 using Nickvision.Parabolic.Shared.Controllers;
@@ -131,6 +132,11 @@ public sealed partial class HistoryDialog : ContentDialog
     private async void Play(object? sender, RoutedEventArgs e)
     {
         var path = ((sender as Button)!.Tag as string)!;
+        if (!MediaSafety.CanOpen(path))
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            return;
+        }
         try
         {
             using var _ = Process.Start(new ProcessStartInfo()

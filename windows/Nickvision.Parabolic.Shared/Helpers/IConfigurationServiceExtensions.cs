@@ -88,7 +88,7 @@ public static class IConfigurationServiceExtensions
 
         public YtdlpChannel YtdlpChannel
         {
-            get => configurationService.Get("YtdlpChannel", YtdlpChannel.Nightly);
+            get => configurationService.Get("YtdlpChannel", YtdlpChannel.Stable);
 
             set => configurationService.Set("YtdlpChannel", value);
         }

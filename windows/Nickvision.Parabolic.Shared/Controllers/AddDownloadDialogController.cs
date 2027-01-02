@@ -119,7 +119,7 @@ public class AddDownloadDialogController
                 Credential = context.Credential,
                 VideoKey = media.VideoKey,
                 SaveFilename = $"{(numberTitles ? $"{titleNumber++} - " : string.Empty)}{(string.IsNullOrEmpty(item.Filename) ? media.Title : item.Filename.SanitizeForFilename(_configurationService.LimitCharacters))}",
-                SaveFolder = Path.Combine(FileNameHelper.SiteFolder(!string.IsNullOrEmpty(media.SuggestedSaveFolder) ? media.SuggestedSaveFolder : saveFolder, media.Url, _configurationService.SubfolderPerSite), context.Title.SanitizeForFilename(_configurationService.LimitCharacters)),
+                SaveFolder = Path.Combine(FileNameHelper.SiteFolder(!string.IsNullOrEmpty(media.SuggestedSaveFolder) ? media.SuggestedSaveFolder : saveFolder, media.Url, _configurationService.SubfolderPerSite), MediaSafety.SafeName(context.Title.SanitizeForFilename(_configurationService.LimitCharacters))),
                 FileType = selectedFileType.Value.IsVideo && media.Type == MediaType.Audio ? _configurationService.PreviousAudioOnlyFileType : selectedFileType.Value,
                 PlaylistPosition = media.PlaylistPosition,
                 RequiresPlaylistItems = media.RequiresPlaylistItems,
@@ -182,7 +182,8 @@ public class AddDownloadDialogController
             await _downloadService.AddAsync(options, excludeFromHistory || _configurationService.Incognito);
             if (exportM3U)
             {
-                await m3uFile.WriteAsync(Path.Combine(saveFolder, context.Title.SanitizeForFilename(_configurationService.LimitCharacters), $"{context.Title.SanitizeForFilename(_configurationService.LimitCharacters)}.m3u"));
+                var listName = MediaSafety.SafeName(context.Title.SanitizeForFilename(_configurationService.LimitCharacters));
+                await m3uFile.WriteAsync(Path.Combine(saveFolder, listName, $"{listName}.m3u"));
             }
         }
         catch (Exception e)

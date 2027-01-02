@@ -39,6 +39,7 @@ public static class HostApplicationBuilderExtensions
             builder.Services.AddSingleton<IUpdaterService>(sp => new UpdaterService(
                 sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<UpdaterService>>(), "Obamna1234", "UniFetcher",
                 sp.GetRequiredService<global::System.Net.Http.IHttpClientFactory>().CreateClient(string.Empty)));
+            builder.Services.AddSingleton<ISignedUpdateService, SignedUpdateService>();
             builder.Services.AddSingleton<IEventsService, EventsService>();
             builder.Services.AddSingleton<IDenoExecutableService, DenoExecutableService>();
             builder.Services.AddSingleton<IDiscoveryService, DiscoveryService>();

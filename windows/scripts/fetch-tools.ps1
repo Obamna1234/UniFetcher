@@ -11,7 +11,13 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-# yt-dlp: newest stable release at build time (the app then follows your chosen channel by itself).
+# yt-dlp: a fixed stable release (the app then follows your chosen channel by itself). Update the version and
+# both hashes together; they come from that release's SHA2-256SUMS.
+$YtdlpVersion = "2026.12.12"
+$YtdlpSha256 = @{
+    "x64"   = "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+    "arm64" = "3d672ebda85418e572033f6239c9f93f1c93b0db4f85460a84e62333e3e2a229"
+}
 # deno: keep in step with DenoBundledVersion in the Shared project.
 $DenoVersion = "2.8.0"
 # SHA-256 of Deno's two Windows zips for that version. Update them together with the version.
@@ -40,11 +46,9 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 # yt-dlp
 $ytdlpAsset = if ($Arch -eq "arm64") { "yt-dlp_arm64.exe" } else { "yt-dlp.exe" }
-gh release download -R yt-dlp/yt-dlp -p $ytdlpAsset -D $tmp
-if ($LASTEXITCODE -ne 0) { throw "Could not download the latest $ytdlpAsset" }
-gh release download -R yt-dlp/yt-dlp -p "SHA2-256SUMS" -D $tmp
-if ($LASTEXITCODE -ne 0) { throw "Could not download yt-dlp's checksums" }
-Assert-Sha256 (Join-Path $tmp $ytdlpAsset) (Get-ListedSha256 (Join-Path $tmp "SHA2-256SUMS") $ytdlpAsset)
+gh release download $YtdlpVersion -R yt-dlp/yt-dlp -p $ytdlpAsset -D $tmp
+if ($LASTEXITCODE -ne 0) { throw "Could not download $ytdlpAsset $YtdlpVersion" }
+Assert-Sha256 (Join-Path $tmp $ytdlpAsset) $YtdlpSha256[$Arch]
 Move-Item (Join-Path $tmp $ytdlpAsset) (Join-Path $OutDir "yt-dlp.exe") -Force
 
 # ffmpeg + ffprobe

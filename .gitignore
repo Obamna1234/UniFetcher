@@ -43,3 +43,7 @@ Thumbs.db
 # ---- Signing material must never be committed ----
 *.p12
 *.b64
+
+# Update signing key (must never be committed)
+*.key
+*.pem

@@ -238,9 +238,9 @@ public class YtdlpExecutableService : DependencyExecutableService, IYtdlpExecuta
             "--paths",
             $"temp:{TempPathFor(downloadOptions)}",
             "--output",
-            $"{downloadOptions.SaveFilename}.%(ext)s",
+            $"{MediaSafety.EscapeTemplate(downloadOptions.SaveFilename)}.%(ext)s",
             "--output",
-            $"chapter:%(section_number)03d - {downloadOptions.SaveFilename}.%(ext)s",
+            $"chapter:%(section_number)03d - {MediaSafety.EscapeTemplate(downloadOptions.SaveFilename)}.%(ext)s",
             "--print",
             "after_move:filepath"
         };

@@ -31,6 +31,7 @@ public class MainWindowController
     private readonly IRecoveryService _recoveryService;
     private readonly ITranslationService _translationService;
     private readonly IUpdaterService _updaterService;
+    private readonly ISignedUpdateService _signedUpdateService;
     private readonly IVpnService _vpnService;
     private readonly IToolUpdateService _toolUpdateService;
     private readonly ISiteSessionService _sessions;
@@ -50,7 +51,7 @@ public class MainWindowController
     private AppVersion _latestYtdlpVersion;
     private AppVersion _latestDenoVersion;
 
-    public MainWindowController(ILogger<MainWindowController> logger, AppInfo appInfo, IArgumentsService argumentsService, IConfigurationService configurationService, IDatabaseService databaseService, IDenoExecutableService denoExecutableService, IDownloadService downloadService, INotificationService notificationService, IPowerService powerService, IRecoveryService recoveryService, ITranslationService translationService, IUpdaterService updaterService, IToolUpdateService toolUpdateService, ISiteSessionService sessions, IInboxService inboxService, IBulkImportService bulkImportService, IActionNeededService actionNeeded, IYtdlpExecutableService ytdlpExecutableService, IVpnService vpnService)
+    public MainWindowController(ILogger<MainWindowController> logger, AppInfo appInfo, IArgumentsService argumentsService, IConfigurationService configurationService, IDatabaseService databaseService, IDenoExecutableService denoExecutableService, IDownloadService downloadService, INotificationService notificationService, IPowerService powerService, IRecoveryService recoveryService, ITranslationService translationService, IUpdaterService updaterService, IToolUpdateService toolUpdateService, ISiteSessionService sessions, IInboxService inboxService, IBulkImportService bulkImportService, IActionNeededService actionNeeded, IYtdlpExecutableService ytdlpExecutableService, IVpnService vpnService, ISignedUpdateService signedUpdateService)
     {
         _logger = logger;
         _appInfo = appInfo;
@@ -64,6 +65,7 @@ public class MainWindowController
         _recoveryService = recoveryService;
         _translationService = translationService;
         _updaterService = updaterService;
+        _signedUpdateService = signedUpdateService;
         _toolUpdateService = toolUpdateService;
         _sessions = sessions;
         _actionNeeded = actionNeeded;
@@ -410,7 +412,10 @@ public class MainWindowController
 
     public async Task WindowsUpdateAsync(IProgress<DownloadProgress> progress)
     {
-        var res = await _updaterService.WindowsApplicationUpdateAsync(_latestAppVersion, progress);
+        // Never install an older or the same version
+        var res = _latestAppVersion > _appInfo.Version! && (UpdateSignature.IsRequired
+            ? await _signedUpdateService.InstallAsync(_latestAppVersion.ToString(), progress)
+            : await _updaterService.WindowsApplicationUpdateAsync(_latestAppVersion, progress));
         if (res)
         {
             _notificationService.Send(new AppNotification(_translationService._("Starting {0} installer...", _appInfo.ShortName!), NotificationSeverity.Success));
