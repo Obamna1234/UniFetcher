@@ -47,3 +47,4 @@ Thumbs.db
 # Update signing key (must never be committed)
 *.key
 *.pem
+__pycache__/

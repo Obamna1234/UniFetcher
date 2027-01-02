@@ -14,13 +14,13 @@ public static class MediaSafety
     private static readonly HashSet<string> Media = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".m4a", ".m4b", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".aif", ".aiff", ".wma", ".mka", ".weba", ".ac3", ".eac3",
-        ".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi", ".flv", ".ts", ".m2ts", ".3gp", ".mpg", ".mpeg", ".ogv", ".wmv"
+        ".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi", ".flv", ".ts", ".m2ts", ".3gp", ".mpg", ".mpeg", ".ogv", ".wmv", ".f4v", ".f4a", ".f4b", ".3g2", ".mts", ".mp2", ".spx", ".caf", ".asf", ".amr", ".mk3d"
     };
 
-    private static readonly HashSet<string> Images = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+    private static readonly HashSet<string> Images = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".avif", ".heic" };
 
     // Plain-text side files yt-dlp writes next to a video
-    private static readonly HashSet<string> Text = new(StringComparer.OrdinalIgnoreCase) { ".srt", ".vtt", ".ass", ".ssa", ".lrc", ".txt", ".description", ".json", ".m3u" };
+    private static readonly HashSet<string> Text = new(StringComparer.OrdinalIgnoreCase) { ".srt", ".vtt", ".ass", ".ssa", ".lrc", ".txt", ".description", ".json", ".m3u", ".ttml", ".srv1", ".srv2", ".srv3", ".json3" };
 
     /// <summary>True if the app may hand this file to Windows to open. Anything else is only shown in its folder.</summary>
     public static bool CanOpen(string path) => Media.Contains(Path.GetExtension(path.TrimEnd(' ', '.')));
@@ -40,8 +40,14 @@ public static class MediaSafety
             read = file.ReadAtLeast(head, head.Length, false);
         }
         var bytes = head.AsSpan(0, read);
-        if (Media.Contains(extension))
+        // yt-dlp's name for a direct link of undetermined type: kept only if it is media, and never opened
+        if (Media.Contains(extension) || extension.Equals(".unknown_video", StringComparison.OrdinalIgnoreCase))
         {
+            // Some MP3 files start with zero padding
+            if (extension.Equals(".mp3", StringComparison.OrdinalIgnoreCase) && read == head.Length && !bytes.ContainsAnyExcept((byte)0))
+            {
+                return true;
+            }
             return IsMediaContent(bytes);
         }
         return Images.Contains(extension) && IsImageContent(bytes);
@@ -49,7 +55,10 @@ public static class MediaSafety
 
     public static bool IsImageContent(ReadOnlySpan<byte> b) =>
         b.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }) || b.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }) || b.StartsWith("GIF8"u8)
-        || (b.Length >= 12 && b.StartsWith("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8));
+        || (b.Length >= 12 && b.StartsWith("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8))
+        || b.StartsWith("BM"u8)
+        || (b.Length >= 12 && b[4..8].SequenceEqual("ftyp"u8) && (b[8..12].SequenceEqual("avif"u8) || b[8..12].SequenceEqual("avis"u8)
+            || b[8..12].SequenceEqual("heic"u8) || b[8..12].SequenceEqual("heix"u8) || b[8..12].SequenceEqual("mif1"u8) || b[8..12].SequenceEqual("msf1"u8)));
 
     /// <summary>Any known audio or video container (sites often use a neighbouring extension, e.g. .m4a for WebM).</summary>
     public static bool IsMediaContent(ReadOnlySpan<byte> b)
@@ -72,6 +81,8 @@ public static class MediaSafety
             return true;
         }
         return b.StartsWith("ID3"u8) || b.StartsWith("OggS"u8) || b.StartsWith("fLaC"u8) || b.StartsWith("FLV"u8) || b.StartsWith("FORM"u8)
+            || b.StartsWith("caff"u8) || b.StartsWith("ADIF"u8) || b.StartsWith("#!AMR"u8)
+            || (b.Length >= 8 && b[4] == 0x47) // transport stream with timestamps (.m2ts, .mts)
             || b.StartsWith(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }) // WebM / Matroska
             || b.StartsWith(new byte[] { 0x30, 0x26, 0xB2, 0x75 }) // WMA / WMV
             || b.StartsWith(new byte[] { 0x00, 0x00, 0x01, 0xBA }) || b.StartsWith(new byte[] { 0x00, 0x00, 0x01, 0xB3 }) // MPEG

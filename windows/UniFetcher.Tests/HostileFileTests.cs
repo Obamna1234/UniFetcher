@@ -40,6 +40,13 @@ public class HostileFileTests
     [Fact]
     public void AZipNamedAsAudioIsRefused() => Assert.False(Check("song.mp3", Zip));
 
+    [Theory]
+    [InlineData("picture.avif", "\0\0\0 ftypavif\0\0\0\0")]
+    [InlineData("picture.bmp", "BM012345678901234")]
+    [InlineData("clip.unknown_video", "\0\0\0 ftypisom\0\0\0\0")]
+    [InlineData("sound.amr", "#!AMR\n0123456789")]
+    public void LessCommonRealFilesAreKept(string name, string start) => Assert.True(Check(name, System.Text.Encoding.ASCII.GetBytes(start)));
+
     [Fact]
     public void AVideoIsAccepted() => Assert.True(Check("video.mp4", Mp4));
 

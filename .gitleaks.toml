@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up signature used by a unit test"
+condition = "AND"
+paths = ['''windows/UniFetcher\.Tests/HostileFileTests\.cs''']
+regexTarget = "line"
+regexes = ['''private const string (Signed|TestKey) =''']

@@ -3,7 +3,9 @@
 
 One-time setup:   pip install cryptography
                   python sign_windows_release.py new-key  D:\\unifetcher-update.key
-Every release:    python sign_windows_release.py sign     D:\\unifetcher-update.key  v0.1.12-beta.1
+Every release:    python sign_windows_release.py sign     D:\\unifetcher-update.key  v0.1.12-beta.1  <SHA-256 of x64>  <SHA-256 of arm64>
+                  copy the two SHA-256 values from the log of the "Release (Windows)" run
+                  (step "Checksums and upload"), not from the release page;
                   then attach the file it writes (UniFetcher-update-signatures.json) to that release.
 """
 import base64
@@ -41,7 +43,7 @@ def new_key(path):
     print("PUBLIC key (safe to share, this is what goes into the app):", public_hex(key))
 
 
-def sign(path, tag):
+def sign(path, tag, expected):
     with open(path, "rb") as f:
         key = serialization.load_pem_private_key(f.read(), getpass.getpass("Key password: ").encode())
     files = {}
@@ -52,18 +54,18 @@ def sign(path, tag):
         with urllib.request.urlopen(RELEASES + tag + "/" + name, timeout=120) as response:
             for chunk in iter(lambda: response.read(1024 * 1024), b""):
                 digest.update(chunk)
-        print("  SHA-256", digest.hexdigest())
+        if digest.hexdigest() != expected[arch].strip().lower():
+            sys.exit(f"STOP: {name} on the release doesn't match the value from the build log. Nothing was signed.")
         files[name] = base64.b64encode(key.sign(message(tag, name, digest.hexdigest()))).decode("ascii")
     with open(OUTPUT, "w", encoding="utf-8") as f:
         json.dump({"tag": tag, "files": files}, f, indent=2)
     print("Wrote", OUTPUT, "- attach it to the release.")
-    print("Compare the SHA-256 values with SHA256SUMS-Windows.txt on the release before attaching.")
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "new-key":
         new_key(sys.argv[2])
-    elif len(sys.argv) == 4 and sys.argv[1] == "sign" and sys.argv[3].startswith("v"):
-        sign(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 6 and sys.argv[1] == "sign" and sys.argv[3].startswith("v"):
+        sign(sys.argv[2], sys.argv[3], {"x64": sys.argv[4], "arm64": sys.argv[5]})
     else:
         sys.exit(__doc__)

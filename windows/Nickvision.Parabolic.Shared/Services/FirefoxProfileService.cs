@@ -78,6 +78,7 @@ public class FirefoxProfileService : IFirefoxProfileService
     private const string UserJs = """
             // UniFetcher's own Firefox profile. Your everyday Firefox profile is separate and untouched.
             user_pref("browser.shell.checkDefaultBrowser", false);
+            user_pref("extensions.autoDisableScopes", 15);
             user_pref("browser.aboutwelcome.enabled", false);
             user_pref("browser.startup.homepage_override.mstone", "ignore");
             user_pref("startup.homepage_welcome_url", "");
@@ -156,6 +157,7 @@ public class FirefoxProfileService : IFirefoxProfileService
         }
         var isNew = !File.Exists(Path.Combine(ProfileDirectory, "user.js"));
         Directory.CreateDirectory(ProfileDirectory);
+        RemoveOldExtension();
         if (!isNew)
         {
             await File.WriteAllTextAsync(Path.Combine(ProfileDirectory, "user.js"), UserJs);
@@ -183,6 +185,23 @@ public class FirefoxProfileService : IFirefoxProfileService
         await File.WriteAllTextAsync(Path.Combine(ProfileDirectory, "user.js"), UserJs);
         _logger.LogInformation($"Created the UniFetcher Firefox profile at {ProfileDirectory}.");
         return true;
+    }
+
+    // Earlier versions copied their own add-on into this profile
+    private void RemoveOldExtension()
+    {
+        try
+        {
+            File.Delete(Path.Combine(ProfileDirectory, "extensions", "unifetcher-extension@obamna1234.github.io.xpi"));
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // never had it
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning($"Could not remove the old add-on: {e.Message}");
+        }
     }
 
     public async Task<bool> OpenAsync(Uri url)

@@ -44,6 +44,18 @@ class HostileFileTest {
     }
 
     @Test
+    fun lessCommonRealFilesAreKept() {
+        val files =
+            listOf(
+                file("picture.avif", byteArrayOf(0, 0, 0, 32) + "ftypavif".toByteArray() + ByteArray(4)),
+                file("picture.bmp", "BM012345678901234".toByteArray()),
+                file("padded.mp3", ByteArray(32)),
+                file("sound.amr", "#!AMR\n0123456789".toByteArray()),
+            )
+        assertEquals(0, MediaCheck.removeUnexpected(files.map { it.absolutePath }))
+    }
+
+    @Test
     fun updatesOnlyComeFromThisProjectsReleases() {
         val good = UpdateRules.DOWNLOAD_PREFIX + "v1.2.3/UniFetcher-1.2.3-universal.apk"
         assertTrue(UpdateRules.isAllowedApkUrl(good))

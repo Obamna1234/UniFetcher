@@ -38,7 +38,8 @@ and is never stored on GitHub. It is switched on by putting the **public** key i
 `windows/Nickvision.Parabolic.Shared/Helpers/UpdateSignature.cs`.
 
 1. Once: `pip install cryptography`, then `python tools/sign_windows_release.py new-key <file on a USB stick>`.
-2. After each release: `python tools/sign_windows_release.py sign <file> <tag>`, then attach the
+2. After each release: copy the two installer SHA-256 values from the "Release (Windows)" run log, run
+   `python tools/sign_windows_release.py sign <file> <tag> <x64 sha256> <arm64 sha256>`, then attach the
    `UniFetcher-update-signatures.json` it writes to that release on GitHub. Without it the app won't
    install the update.
 

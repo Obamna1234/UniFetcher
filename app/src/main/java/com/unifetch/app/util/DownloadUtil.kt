@@ -1054,9 +1054,10 @@ object DownloadUtil {
                         )
                     } else Result.failure(th)
                 }
+            val removed = mutableListOf<String>()
             val mainFiles =
                 if (pageEverything && videoInfo.pageMainItem != null && playlistItem == 0)
-                    sortPageFiles(pageFileList, videoInfo.pageKinds.orEmpty())
+                    sortPageFiles(pageFileList, videoInfo.pageKinds.orEmpty(), removed)
                 else null
             return onFinishDownloading(
                 preferences = this,
@@ -1065,6 +1066,7 @@ object DownloadUtil {
                 sdcardUri = sdcardUri,
                 tempDir = tempDir,
                 mainFiles = mainFiles,
+                removedEarlier = removed.size,
             )
         }
     }
@@ -1075,7 +1077,11 @@ object DownloadUtil {
      *
      * @return the main video's file(s), for the download history.
      */
-    private fun sortPageFiles(listFile: File, kinds: List<String>): List<String>? {
+    private fun sortPageFiles(
+        listFile: File,
+        kinds: List<String>,
+        removed: MutableList<String>,
+    ): List<String>? {
         val lines = runCatching { listFile.readLines() }.getOrNull() ?: return null
         listFile.delete()
         val mainFiles = mutableListOf<String>()
@@ -1084,7 +1090,11 @@ object DownloadUtil {
             val index = line.substringBefore('\t').trim().toIntOrNull() ?: continue
             val file = File(line.substringAfter('\t').trim())
             // Checked before it is moved; onFinishDownloading can only see the old address.
-            if (!file.isFile || MediaCheck.removeUnexpected(listOf(file.absolutePath)) > 0) continue
+            if (!file.isFile) continue
+            if (MediaCheck.removeUnexpected(listOf(file.absolutePath)) > 0) {
+                removed += file.absolutePath
+                continue
+            }
             val kind =
                 kinds.getOrNull(index - 1)?.let { runCatching { PageMedia.Kind.valueOf(it) }.getOrNull() }
                     ?: PageMedia.Kind.OTHER
@@ -1125,6 +1135,7 @@ object DownloadUtil {
         sdcardUri: String,
         tempDir: File,
         mainFiles: List<String>? = null,
+        removedEarlier: Int = 0,
     ): Result<List<String>> =
         preferences.run {
             val fileName =
@@ -1139,7 +1150,7 @@ object DownloadUtil {
             val produced = runCatching { finished.readLines() }.getOrDefault(emptyList())
             finished.delete()
             // After "Everything on the page" the extras have moved, so check those where they are now.
-            if (MediaCheck.removeUnexpected(produced + mainFiles.orEmpty()) > 0) {
+            if (removedEarlier + MediaCheck.removeUnexpected(produced + mainFiles.orEmpty()) > 0) {
                 runCatching { tempDir.deleteRecursively() }
                 return Result.failure(Throwable(context.getString(R.string.unexpected_file_removed)))
             }

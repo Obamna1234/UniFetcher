@@ -108,10 +108,16 @@ object StreamPicker {
         val host =
             runCatching { java.net.URI(url.substringBefore('?').substringBefore('#')).host }.getOrNull()
                 ?: url.substringAfter("://").substringBefore('/').substringAfterLast('@').substringBefore(':')
-        return runCatching { lookup(host).any { isLocalAddress(it) } }.getOrDefault(false)
+        // Some VPN apps answer every name with a stand-in address in 198.18.0.0/15, so that range
+        // doesn't count for a looked-up name (it still does when written in the link itself).
+        return runCatching { lookup(host).any { isLocalAddress(it) && !isVpnStandIn(it.address) } }
+            .getOrDefault(false)
     }
 
     /** True if this resolved address is on this device or a private/special-use network. */
+    private fun isVpnStandIn(b: ByteArray): Boolean =
+        b.size == 4 && (b[0].toInt() and 0xFF) == 198 && (b[1].toInt() and 0xFF) in 18..19
+
     fun isLocalAddress(address: java.net.InetAddress): Boolean =
         address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
             address.isSiteLocalAddress || address.isMulticastAddress ||
